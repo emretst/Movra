@@ -1,5 +1,10 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
+// Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
+const SURUM = '7';
+if (document.querySelector('meta[name=surum]')?.content !== SURUM && !location.search.includes('s=' + SURUM))
+  location.replace(location.pathname + '?s=' + SURUM + location.hash);
+
 const PROJE = 'https://pezhjdiajhvkztptvjqk.supabase.co';
 const ANAHTAR = 'sb_publishable_BKi_mzH78y3us8s-x2Bjhg_u6gyTvjn';
 const GOOGLE_ACIK = true;
@@ -442,6 +447,14 @@ document.onclick = e => {
 const gelen = new URLSearchParams(location.hash.slice(1) || location.search);
 const eski = gelen.get('error_code') || gelen.get('error');
 if (eski) history.replaceState(null, '', ADRES);
+
+// Açılış uzarsa kişi boş ekranda kalmasın
+setTimeout(() => {
+  if (simdi !== 'bekle') return;
+  const b = document.createElement('button'); b.className = 'b'; b.textContent = 'Yeniden dene'; b.onclick = () => location.reload();
+  $('bekle').firstElementChild.textContent = 'Açılması uzun sürdü. İnternetini kontrol et, açık olan diğer Movra sekmelerini kapat ve yeniden dene.';
+  $('bekle').append(b);
+}, 10000);
 
 let acik = '';
 sb.auth.onAuthStateChange((olay, s) => {
