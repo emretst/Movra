@@ -6,8 +6,8 @@ const GOOGLE_ACIK = true;
 const ADRES = location.origin + location.pathname;
 
 const $ = i => document.getElementById(i);
-const EKRAN = ['bekle', 'giris', 'kayit', 'tamamla', 'unuttum', 'yenisifre', 'ev', 'duz', 'sonuc'];
-const git = e => { EKRAN.forEach(x => $(x).hidden = x !== e); $('ust').hidden = e === 'ev' || e === 'duz'; scrollTo(0, 0); };
+const EKRAN = ['bekle', 'giris', 'kayit', 'tamamla', 'unuttum', 'yenisifre', 'ev', 'duz', 'yeni', 'izle', 'sonuc'];
+const git = e => { EKRAN.forEach(x => $(x).hidden = x !== e); $('ust').hidden = ['ev', 'duz', 'yeni', 'izle'].includes(e); scrollTo(0, 0); };
 const sonuc = (baslik, metin) => {
   const [h, p] = $('sonuc').children;
   h.textContent = baslik; p.textContent = metin;
@@ -19,6 +19,7 @@ const adYap = v => v.trim().toLocaleLowerCase('tr');
 const KURAL = {
   mail: v => /^\S+@\S+\.\S+$/.test(v.trim()) ? '' : 'Geçerli bir e-posta yaz',
   ad: v => /^[a-zçğıöşü0-9._]{3,20}$/.test(adYap(v)) ? '' : '3-20 karakter: harf, rakam, nokta ya da alt çizgi',
+  etk: () => '',
   kod: v => v.trim() ? '' : 'Davet kodunu yaz',
   sifre: (v, yeni) => !v ? 'Şifreni yaz' : yeni && v.length < 8 ? 'Şifre en az 8 karakter olmalı' : ''
 };
@@ -36,7 +37,7 @@ const MESAJ = {
   over_request_rate_limit: 'Çok fazla deneme yapıldı, biraz bekleyip tekrar dene',
   signup_disabled: 'Kayıtlar şu an kapalı'
 };
-const cevir = e => MESAJ[e.code] || (/fetch|network|load failed/i.test(e.message) ? 'Bağlantı kurulamadı, internetini kontrol et' : 'Bir sorun oldu, biraz sonra tekrar dene');
+const cevir = e => MESAJ[e.code] || (e.originalResponse?.getStatus() === 413 ? 'Bu dosya çok büyük, en fazla 50 MB olabilir' : /fetch|network|load failed|ProgressEvent/i.test(e.message) ? 'Bağlantı kurulamadı, internetini kontrol et' : 'Bir sorun oldu, biraz sonra tekrar dene');
 
 const sb = supabase.createClient(PROJE, ANAHTAR);
 const dene = async istek => { const { data, error } = await istek; if (error) throw error; return data; };
@@ -85,6 +86,124 @@ $('rdosya').onchange = e => {
   m.src = u;
 };
 
+// Paylaşımlar
+const SINIR = 50 * 1024 * 1024, UZANTI = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
+const depoP = () => sb.storage.from('paylasim');
+let paylar = [], kapaklar = {}, yeni = null, etiketler = [], yukleme = null, acikPay = null;
+
+const payYukle = async () => {
+  const kim = ben.id;
+  try {
+    const l = await dene(sb.from('paylasimlar').select('*').eq('sahip', kim).order('olusturma', { ascending: false }).limit(60));
+    const k = l.map(p => p.kapak).filter(Boolean);
+    const u = k.length ? await dene(depoP().createSignedUrls(k, 86400)) : [];
+    if (ben?.id !== kim) return;
+    paylar = l; kapaklar = Object.fromEntries(u.filter(x => x.signedUrl).map(x => [x.path, x.signedUrl]));
+    payCiz();
+  } catch (e) { $('p-bos').hidden = false; $('p-bos').textContent = 'Paylaşımların yüklenemedi. Sayfayı yenileyip tekrar dene.'; }
+};
+const payCiz = () => {
+  $('izgara').replaceChildren(...paylar.map(p => {
+    const b = document.createElement('button');
+    b.className = 'iz' + (p.tur === 'video' ? ' v' : ''); b.setAttribute('aria-label', p.aciklama || 'Paylaşımı aç');
+    if (kapaklar[p.kapak]) { const m = new Image(); m.alt = ''; m.loading = 'lazy'; m.src = kapaklar[p.kapak]; b.append(m); }
+    b.onclick = () => izle(p);
+    return b;
+  }));
+  $('p-bos').hidden = paylar.length > 0; $('p-bos').textContent = 'Henüz paylaşımın yok. İlkini eklemek için Paylaş butonuna bas.';
+};
+
+const izle = async p => {
+  acikPay = p; $('i-kutu').textContent = 'Yükleniyor…';
+  $('i-ad').textContent = '@' + ben.kullanici_adi; $('i-yazi').textContent = p.aciklama; $('i-etk').textContent = p.etiketler.map(e => '#' + e).join('  ');
+  git('izle');
+  try {
+    const { signedUrl } = await dene(depoP().createSignedUrl(p.yol, 86400));
+    if (acikPay !== p) return;
+    const m = document.createElement(p.tur === 'video' ? 'video' : 'img');
+    if (p.tur === 'video') { m.controls = m.loop = m.playsInline = true; if (kapaklar[p.kapak]) m.poster = kapaklar[p.kapak]; } else m.alt = p.aciklama;
+    m.onerror = () => { $('i-kutu').textContent = 'Bu dosya bu cihazda açılamadı'; };
+    m.src = signedUrl; $('i-kutu').replaceChildren(m);
+    if (p.tur === 'video') m.play().catch(() => {});
+  } catch (e) { $('i-kutu').textContent = cevir(e); }
+};
+const izleKapat = () => { acikPay = null; $('i-kutu').querySelector('video')?.pause(); $('i-kutu').replaceChildren(); $('sor').hidden = true; git('ev'); };
+$('i-geri').onclick = izleKapat;
+$('i-sil').onclick = () => { $('sor').querySelector('.hata').textContent = ''; $('sor').hidden = false; $('s-hayir').focus(); };
+$('s-hayir').onclick = () => { $('sor').hidden = true; };
+$('s-evet').onclick = async () => {
+  const p = acikPay, b = $('s-evet'); b.disabled = true;
+  try {
+    await dene(sb.from('paylasimlar').delete().eq('id', p.id));
+    depoP().remove([p.yol, p.kapak].filter(Boolean));
+    paylar = paylar.filter(x => x !== p); payCiz(); izleKapat();
+  } catch (e) { $('sor').querySelector('.hata').textContent = cevir(e); }
+  b.disabled = false;
+};
+
+// Kaynağı en uzun kenarı verilen boyu geçmeyen bir JPEG yapar
+const jpeg = (kaynak, w, h, enUzun) => new Promise((ok, no) => {
+  const o = Math.min(1, enUzun / Math.max(w, h)), c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = Math.max(1, Math.round(w * o)); c.height = Math.max(1, Math.round(h * o));
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(kaynak, 0, 0, c.width, c.height);
+  c.toBlob(b => b ? ok(b) : no(new Error('jpeg')), 'image/jpeg', .85);
+});
+// Videonun başından küçük bir kapak resmi alır, olmazsa null
+const kapakAl = m => new Promise(ok => {
+  const son = setTimeout(() => ok(null), 6000);
+  m.addEventListener('seeked', () => { clearTimeout(son); jpeg(m, m.videoWidth, m.videoHeight, 640).then(ok, () => ok(null)); }, { once: true });
+  m.currentTime = Math.min(.1, (m.duration || 1) / 2);
+});
+const yeniHata = m => { $('yeni').querySelector('.hata').textContent = m; };
+const yeniCiz = () => {
+  $('sec').hidden = !!yeni; $('oniz').hidden = !yeni; $('n-gonder').disabled = !yeni;
+  if (!yeni) $('oniz').replaceChildren();
+};
+const birak = () => { if (yeni) URL.revokeObjectURL(yeni.adres); yeni = null; yeniCiz(); };
+const etkCiz = () => $('n-liste').replaceChildren(...etiketler.map((e, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = '#' + e + ' ×'; b.setAttribute('aria-label', e + ' etiketini kaldır');
+  b.onclick = () => { etiketler.splice(i, 1); etkCiz(); }; return b;
+}));
+const etkEkle = () => {
+  const l = $('n-etk').value.split(/[\s,#]+/).map(x => x.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}_]/gu, '')).filter(Boolean);
+  $('n-etk').value = ''; let dolu = false;
+  for (const e of l) { if (etiketler.includes(e)) continue; if (etiketler.length >= 5) { dolu = true; break; } etiketler.push(e); }
+  alanHata($('n-etk'), dolu ? 'En fazla 5 etiket ekleyebilirsin' : ''); etkCiz();
+};
+$('n-ekle').onclick = () => { etkEkle(); $('n-etk').focus(); };
+$('n-etk').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); etkEkle(); } };
+$('paylas').onclick = () => { birak(); etiketler = []; etkCiz(); $('n-yazi').value = $('n-etk').value = ''; alanHata($('n-etk'), ''); yeniHata(''); $('cubuk').hidden = true; git('yeni'); };
+$('n-vazgec').onclick = () => { yukleme?.iptal(); birak(); git('ev'); };
+$('sec').onclick = () => $('n-dosya').click();
+$('n-dosya').onchange = e => {
+  const d = e.target.files[0]; e.target.value = ''; if (!d) return;
+  const vid = d.type.startsWith('video/'); yeniHata('');
+  if (!vid && !d.type.startsWith('image/')) return yeniHata('Sadece video ya da fotoğraf seçebilirsin');
+  if (vid && !UZANTI[d.type]) return yeniHata('Bu video türü desteklenmiyor. MP4 ya da MOV dene');
+  if (vid && d.size > SINIR) return yeniHata('Bu video ' + Math.ceil(d.size / 1048576) + ' MB, en fazla 50 MB olabilir. Daha kısa bir video seç ya da kırp');
+  birak();
+  const bu = yeni = { d, vid, adres: URL.createObjectURL(d) }, m = document.createElement(vid ? 'video' : 'img'), b = document.createElement('button');
+  m.onerror = () => { if (yeni === bu) { birak(); yeniHata('Bu dosya açılamadı, başka bir tane dene'); } };
+  if (vid) { m.muted = m.playsInline = true; m.preload = 'auto'; m.onloadeddata = async () => { m.onloadeddata = null; bu.kapak = await kapakAl(m); }; }
+  b.type = 'button'; b.textContent = 'Değiştir'; b.onclick = () => $('n-dosya').click();
+  m.src = bu.adres; bu.m = m; $('oniz').replaceChildren(m, b); yeniCiz(); if (vid) m.load();
+};
+const ilerle = y => { $('cubuk').hidden = false; $('cubuk').firstElementChild.style.width = y + '%'; $('cubuk').setAttribute('aria-valuenow', y); $('n-gonder').textContent = 'Yükleniyor %' + y; };
+// Büyük dosyayı parça parça yükler, bağlantı koparsa kaldığı yerden sürer
+const parcali = async (dosya, yol, tur) => {
+  const { session } = await dene(sb.auth.getSession());
+  return new Promise((ok, no) => {
+    const u = new tus.Upload(dosya, {
+      endpoint: PROJE + '/storage/v1/upload/resumable', chunkSize: 6 * 1024 * 1024, retryDelays: [0, 2000, 5000, 10000],
+      headers: { authorization: 'Bearer ' + session.access_token, apikey: ANAHTAR }, uploadDataDuringCreation: true, storeFingerprintForResuming: false,
+      metadata: { bucketName: 'paylasim', objectName: yol, contentType: tur, cacheControl: '86400' },
+      onProgress: (a, b) => ilerle(Math.floor(a / b * 100)), onSuccess: ok, onError: e => no(e)
+    });
+    yukleme.iptal = () => { yukleme.bitti = true; u.abort(true).catch(() => {}); no(new Error('iptal')); };
+    if (yukleme.bitti) no(new Error('iptal')); else u.start();
+  });
+};
+
 let yenileme = false;
 // Oturum açıkken nereye gidileceğine karar verir
 const oturum = async kisi => {
@@ -103,7 +222,7 @@ const oturum = async kisi => {
       p = await dene(sb.from('profiller').select('*').eq('id', kisi.id).single());
     }
     ben = p; benResim = '';
-    evCiz(); git('ev');
+    evCiz(); git('ev'); payYukle();
     if (p.resim) resimAl(p.resim).then(u => { if (ben?.resim === p.resim) { benResim = u; evCiz(); } }).catch(() => {});
   } catch (e) { git('giris'); $('giris').querySelector('.hata').textContent = cevir(e); }
 };
@@ -139,6 +258,31 @@ const GONDER = {
     if (secilen !== null) benResim = secilen ? URL.createObjectURL(secilen) : '';
     evCiz(); git('ev');
   },
+  async yeni() {
+    etkEkle(); if ($('n-etk').getAttribute('aria-invalid') === 'true') return;
+    const y = yeni, kok = ben.id + '/' + crypto.randomUUID(), bu = yukleme = { bitti: false }, konan = [];
+    bu.iptal = () => { bu.bitti = true; };
+    const kontrol = () => { if (bu.bitti) throw new Error('iptal'); };
+    $('oniz').lastElementChild.disabled = true;
+    try {
+      let dosya = y.d, tur = y.d.type, kapak = y.kapak;
+      if (y.vid) { if (kapak === undefined) kapak = await kapakAl(y.m); } else {
+        const w = y.m.naturalWidth, h = y.m.naturalHeight; // fotoğraf küçültülür, konum bilgisi silinir
+        dosya = await jpeg(y.m, w, h, 1920); kapak = await jpeg(y.m, w, h, 640); tur = 'image/jpeg';
+      }
+      kontrol(); ilerle(0);
+      const yol = kok + '.' + (UZANTI[tur] || 'jpg'), kyol = kapak ? kok + '-kapak.jpg' : null;
+      konan.push(yol); await parcali(dosya, yol, tur); kontrol();
+      if (kapak) { konan.push(kyol); await dene(depoP().upload(kyol, kapak, { contentType: 'image/jpeg', cacheControl: '86400' })); kontrol(); }
+      await dene(sb.from('paylasimlar').insert({ tur: y.vid ? 'video' : 'foto', yol, kapak: kyol, aciklama: $('n-yazi').value.trim(), etiketler }));
+    } catch (e) {
+      if (konan.length) depoP().remove(konan);
+      if (bu.bitti) return;
+      $('cubuk').hidden = true; $('oniz').lastElementChild.disabled = false;
+      throw e;
+    } finally { if (yukleme === bu) yukleme = null; }
+    birak(); git('ev'); payYukle();
+  },
   async tamamla() {
     const { error } = await sb.rpc('uyelik_tamamla', { p_kod: $('o-kod').value.trim(), p_ad: adYap($('o-ad').value) });
     if (error && uyelikHata('o', error.message)) return;
@@ -163,7 +307,7 @@ document.querySelectorAll('form').forEach(f => f.onsubmit = async e => {
   const b = f.querySelector('button.b:not([type=button])'), h = f.querySelector('.hata'), yazi = b.textContent;
   h.textContent = ''; b.disabled = true; b.textContent = 'Bekle…';
   try { await GONDER[f.id](); } catch (x) { h.textContent = cevir(x); }
-  b.disabled = false; b.textContent = yazi;
+  b.disabled = f.id === 'yeni' && !yeni; b.textContent = yazi;
 });
 document.querySelectorAll('input').forEach(i => i.oninput = () => { if (i.getAttribute('aria-invalid') === 'true') bak(i); });
 document.querySelectorAll('[data-gkutu]').forEach(k => k.hidden = !GOOGLE_ACIK);
@@ -188,7 +332,7 @@ let acik = '';
 sb.auth.onAuthStateChange((olay, s) => {
   if (olay === 'PASSWORD_RECOVERY') { yenileme = true; acik = s.user.id; return git('yenisifre'); }
   if (!s) {
-    acik = ''; yenileme = false; ben = null; benResim = '';
+    acik = ''; yenileme = false; ben = null; benResim = ''; yukleme?.iptal(); birak(); paylar = []; acikPay = null; $('izgara').replaceChildren(); $('i-kutu').replaceChildren(); $('sor').hidden = true; $('p-bos').textContent = 'Yükleniyor…';
     return eski && olay === 'INITIAL_SESSION'
       ? !eski.startsWith('otp') ? sonuc('Giriş tamamlanamadı', 'Google ile giriş yarıda kaldı ya da izin verilmedi. Tekrar deneyebilirsin.')
       : sonuc('Bağlantı geçersiz', 'Bu bağlantının süresi dolmuş ya da daha önce kullanılmış. Hesabını doğruladıysan giriş yapabilirsin.')

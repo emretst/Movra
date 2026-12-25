@@ -5,7 +5,7 @@
 <title>Movra</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -45,6 +45,23 @@ input[aria-invalid=true]{outline:2px solid #ff6b7d}
 .yuz img{width:100%;height:100%;object-fit:cover;display:block}
 .kim h1{margin-top:14px;overflow-wrap:anywhere}.kim p{max-width:320px;overflow-wrap:anywhere}
 .kim .b{width:auto;padding:0 28px;margin-top:18px}
+.iki{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
+.izg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding-top:2px}
+.iz{position:relative;aspect-ratio:3/4;background:#211e28;overflow:hidden}.iz img{width:100%;height:100%;object-fit:cover;display:block}
+.iz.v::after{content:"";position:absolute;right:9px;top:9px;border:6px solid transparent;border-left:10px solid #fff;border-right:0;filter:drop-shadow(0 0 2px #000)}
+#sec{display:grid;place-content:center;justify-items:center;gap:4px;width:100%;height:300px;margin-top:14px;border-radius:20px;background:#17151c;text-align:center}
+#sec span{width:72px;height:72px;border-radius:22px;background:var(--mor);font-size:42px;line-height:68px;margin-bottom:8px}#sec b{font-size:19px;font-weight:600}#sec small{font-size:14px;color:var(--soft)}
+#oniz{position:relative;height:300px;margin-top:14px;border-radius:20px;overflow:hidden;background:#17151c}#oniz :is(img,video){width:100%;height:100%;object-fit:contain;display:block}
+#oniz button{position:absolute;z-index:1;right:10px;top:10px;min-height:44px;padding:0 16px;border-radius:22px;background:#000c;font-weight:600}
+.eg{display:flex;gap:8px;margin-top:6px}.eg input{flex:1}.eg button{height:50px;padding:0 20px;border-radius:14px;background:#2a2732;font-weight:600}
+label small{font-size:14px;font-weight:400;color:var(--soft)}
+#n-liste{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#n-liste button{min-height:44px;padding:0 16px;border-radius:22px;background:#2a2732;overflow-wrap:anywhere}
+#cubuk{height:6px;border-radius:3px;background:#2a2732;margin-top:18px;overflow:hidden}#cubuk i{display:block;height:100%;width:0;background:var(--mor)}
+#izle{height:100vh;height:100dvh;display:flex;flex-direction:column}
+#i-kutu{flex:1;min-height:0;display:grid;place-items:center;color:var(--soft)}#i-kutu :is(img,video){width:100%;height:100%;object-fit:contain;display:block}
+#i-alt{padding:12px 20px 24px}#i-alt b{font-weight:600}#i-alt p{color:#fff;overflow-wrap:anywhere}#i-alt #i-etk{color:#c9a6ff;font-weight:500}
+#sor{position:fixed;inset:0;z-index:5;background:#000b;display:grid;place-content:center;padding:24px}#sor div{background:#211e28;border-radius:20px;padding:22px;width:min(300px,84vw);text-align:center}
+#sor h1{font-size:19px}#sor .b{margin-top:14px}
 .bos{text-align:center;padding:44px 24px}
 #rsm{display:flex;align-items:center;gap:16px;margin-top:14px}#rsm .yuz{flex:none;width:84px;height:84px;font-size:34px}#rsm .l{margin-right:16px}
 textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;background:#211e28;color:#fff;font:16px/1.4 Outfit,sans-serif;padding:13px 16px;resize:none}
@@ -108,9 +125,30 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 
 <section id="ev" hidden>
   <div class="bar"><b>Movra</b><button class="l" data-cik>Çıkış yap</button></div>
-  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><button class="b s" data-duzenle>Profili düzenle</button></div>
-  <p class="bos">Paylaşımların burada görünecek. Video ekleme sıradaki parçalarda gelecek.</p>
+  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><div class="iki"><button class="b" id="paylas">Paylaş</button><button class="b s" data-duzenle>Profili düzenle</button></div></div>
+  <div class="izg" id="izgara"></div><p class="bos" id="p-bos">Yükleniyor…</p>
 </section>
+
+<form id="yeni" novalidate hidden>
+  <h1>Yeni paylaşım</h1>
+  <input type="file" id="n-dosya" accept="video/mp4,video/quicktime,video/webm,video/*,image/*" hidden>
+  <button type="button" id="sec"><span>+</span><b>Video ya da fotoğraf seç</b><small>En fazla 50 MB</small></button>
+  <div id="oniz" hidden></div>
+  <label for="n-yazi">Açıklama</label><textarea id="n-yazi" rows="2" maxlength="150"></textarea>
+  <label for="n-etk">Etiketler <small>en fazla 5</small></label><div class="eg"><input id="n-etk" maxlength="25" autocomplete="off" autocapitalize="none" placeholder="Örneğin gezi"><button type="button" id="n-ekle">Ekle</button></div><div class="h"></div>
+  <div id="n-liste"></div>
+  <div id="cubuk" role="progressbar" aria-label="Yükleme" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+  <p class="hata" role="alert"></p>
+  <button class="b" id="n-gonder" disabled>Paylaş</button>
+  <p class="alt"><button type="button" class="l" id="n-vazgec">Vazgeç</button></p>
+</form>
+
+<section id="izle" hidden>
+  <div class="bar"><button class="l" id="i-geri">‹ Geri</button><button class="l" id="i-sil">Sil</button></div>
+  <div id="i-kutu"></div>
+  <div id="i-alt"><b id="i-ad"></b><p id="i-yazi"></p><p id="i-etk"></p></div>
+</section>
+<div id="sor" role="dialog" aria-label="Silme onayı" hidden><div><h1>Paylaşım silinsin mi?</h1><p>Bunu geri alamazsın.</p><p class="hata" role="alert"></p><button class="b" id="s-evet">Sil</button><button class="b s" id="s-hayir">Vazgeç</button></div></div>
 
 <form id="duz" novalidate hidden>
   <h1>Profili düzenle</h1>
@@ -125,6 +163,7 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
 <script src="supabase.js"></script>
+<script src="tus.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
