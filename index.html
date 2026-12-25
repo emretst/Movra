@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Movra</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--mor:#8b3dff;--soft:#c9c6d1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:#fff;font:16px/1.45 Outfit,system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid #b98aff;outline-offset:2px}
+[hidden]{display:none!important}
+#app{max-width:480px;min-height:100vh;margin:auto;padding-bottom:28px}
+#on{margin:0;padding:10px 16px;background:#fff;color:#111;font-size:14px;font-weight:500;text-align:center}
+#ust{position:relative;height:190px;overflow:hidden}
+#ust svg{position:absolute;inset:0;width:100%;height:100%}
+#ust::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#000)}
+#ust b{position:absolute;z-index:1;left:20px;bottom:0;font-size:46px;line-height:1;font-weight:700;letter-spacing:-1.5px}
+form,.ic{padding:14px 20px 0}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+p{margin:0;color:var(--soft)}
+label{display:block;margin-top:16px;font-weight:500}
+.k{position:relative;margin-top:6px}
+input{width:100%;height:50px;border:0;border-radius:14px;background:#211e28;color:#fff;font:16px Outfit,sans-serif;padding:0 16px}
+input[aria-invalid=true]{outline:2px solid #ff6b7d}
+.k button{position:absolute;right:4px;top:3px;height:44px;padding:0 12px;font-size:14px;font-weight:600;color:#b98aff}
+.k input.s{padding-right:84px}
+.h{color:#ff8f9d;font-size:14px;margin-top:5px}.h:empty{display:none}
+.ip{font-size:14px;margin-top:5px}
+.b{display:block;width:100%;min-height:50px;border-radius:25px;background:var(--mor);font-weight:600;margin-top:20px}
+.b.g{background:#fff;color:#111;margin-top:0}.b.s{background:#2a2732}
+.ya{display:flex;align-items:center;gap:12px;margin:16px 0;font-size:14px;color:var(--soft)}
+.ya::before,.ya::after{content:"";flex:1;height:1px;background:#34303d}
+.l{min-height:44px;color:#b98aff;font-weight:600}
+.b:disabled{opacity:.6;cursor:default}
+.hata{color:#ff8f9d;margin-top:14px}.hata:empty{display:none}
+.alt{text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<main id="app">
+<div id="ust"><svg viewBox="0 250 390 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#ffae6b" d="M-400 0h1200v700H-400z"/><circle cx="265" cy="375" r="66" fill="#ffe6a6"/><path d="M-400 440h400l70-50 60 34 80-62 90 66 500 20v200H-400z" fill="#a84a63"/><path d="M-400 420h1200v280H-400z" fill="#7a3a6b"/><path d="M150 290v112H92q14-68 58-112z" fill="#fff4e2"/><path d="M158 312v90h46q-8-52-46-90z" fill="#ffd0a8"/><path d="M84 408h136l-22 28h-92z" fill="#3a1c3f"/></svg><b>Movra</b></div>
+
+<section id="bekle" class="ic"><p>Yükleniyor…</p></section>
+
+<form id="giris" novalidate hidden>
+  <h1>Giriş yap</h1>
+  <label for="g-mail">E-posta</label><div class="k"><input id="g-mail" type="email" autocomplete="email" autocapitalize="none"></div><div class="h"></div>
+  <label for="g-sifre">Şifre</label><div class="k"><input id="g-sifre" class="s" type="password" autocomplete="current-password"><button type="button" data-goster>Göster</button></div><div class="h"></div>
+  <button type="button" class="l" data-git="unuttum">Şifremi unuttum</button>
+  <p class="hata" role="alert"></p>
+  <button class="b" style="margin-top:6px">Giriş yap</button>
+  <div data-gkutu hidden><div class="ya">ya da</div>
+  <button type="button" class="b g" data-google>Google ile devam et</button></div>
+  <p class="alt">Hesabın yok mu? <button type="button" class="l" data-git="kayit">Kayıt ol</button></p>
+</form>
+
+<form id="kayit" novalidate hidden>
+  <h1>Kayıt ol</h1><p>Movra şu an kapalı testte. Üye olmak için davet kodu gerekir.</p>
+  <label for="k-kod">Davet kodu</label><div class="k"><input id="k-kod" autocomplete="off" autocapitalize="characters" maxlength="20"></div><div class="h"></div>
+  <label for="k-ad">Kullanıcı adı</label><div class="k"><input id="k-ad" autocomplete="username" autocapitalize="none" maxlength="20"></div><div class="h"></div>
+  <label for="k-mail">E-posta</label><div class="k"><input id="k-mail" type="email" autocomplete="email" autocapitalize="none"></div><div class="h"></div>
+  <label for="k-sifre">Şifre</label><div class="k"><input id="k-sifre" class="s" type="password" autocomplete="new-password"><button type="button" data-goster>Göster</button></div><div class="h"></div><p class="ip">En az 8 karakter</p>
+  <p class="hata" role="alert"></p>
+  <button class="b">Kayıt ol</button>
+  <div data-gkutu hidden><div class="ya">ya da</div>
+  <button type="button" class="b g" data-google>Google ile devam et</button></div>
+  <p class="alt">Hesabın var mı? <button type="button" class="l" data-git="giris">Giriş yap</button></p>
+</form>
+
+<form id="tamamla" novalidate hidden>
+  <h1>Son bir adım</h1><p>Üyeliğini tamamlamak için davet kodunu ve kullanıcı adını yaz. Bir daha sorulmaz.</p>
+  <label for="o-kod">Davet kodu</label><div class="k"><input id="o-kod" autocomplete="off" autocapitalize="characters" maxlength="20"></div><div class="h"></div>
+  <label for="o-ad">Kullanıcı adı</label><div class="k"><input id="o-ad" autocomplete="username" autocapitalize="none" maxlength="20"></div><div class="h"></div>
+  <p class="hata" role="alert"></p>
+  <button class="b">Tamamla</button>
+  <p class="alt"><button type="button" class="l" data-cik>Çıkış yap</button></p>
+</form>
+
+<form id="unuttum" novalidate hidden>
+  <h1>Şifreni yenile</h1><p>E-postanı yaz, yeni şifre belirlemen için bir bağlantı gönderelim.</p>
+  <label for="u-mail">E-posta</label><div class="k"><input id="u-mail" type="email" autocomplete="email" autocapitalize="none"></div><div class="h"></div>
+  <p class="hata" role="alert"></p>
+  <button class="b">Bağlantı gönder</button>
+  <p class="alt"><button type="button" class="l" data-git="giris">Girişe dön</button></p>
+</form>
+
+<form id="yenisifre" novalidate hidden>
+  <h1>Yeni şifreni belirle</h1>
+  <label for="y-sifre">Yeni şifre</label><div class="k"><input id="y-sifre" class="s" type="password" autocomplete="new-password"><button type="button" data-goster>Göster</button></div><div class="h"></div><p class="ip">En az 8 karakter</p>
+  <p class="hata" role="alert"></p>
+  <button class="b">Kaydet</button>
+</form>
+
+<section id="ev" class="ic" hidden><h1></h1><p>Üyeliğin çalışıyor. Video akışı sonraki adımda buraya gelecek.</p><button class="b s" data-cik>Çıkış yap</button></section>
+
+<section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
+</main>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
