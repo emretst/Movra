@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="7">
+<meta name="surum" content="8">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; base-uri 'none'; form-action 'none'">
@@ -59,6 +59,24 @@ nav span{width:54px;height:36px;border-radius:12px;background:var(--mor);color:#
 .bilgi button{pointer-events:auto;min-height:44px;font-size:18px;font-weight:600;text-align:left}
 .yan{position:absolute;z-index:2;right:12px;bottom:18px;display:grid;gap:14px;justify-items:center}
 .yan .yuz{width:50px;height:50px;border:2px solid #fff;font-size:20px}.yan .ses{min-width:52px;min-height:52px;display:grid;justify-items:center;font-size:13px;text-shadow:0 1px 3px #000}.yan svg{width:30px;height:30px;fill:#fff}
+.yan .ek{min-width:52px;min-height:50px;display:grid;justify-items:center;font-size:13px;font-weight:500;text-shadow:0 1px 3px #000}.yan .ok svg{fill:var(--mor);stroke:#fff;stroke-width:1}
+.kalp{position:absolute;z-index:3;width:110px;height:110px;margin:-55px;fill:var(--mor);stroke:#fff;stroke-width:.7;pointer-events:none;animation:pat .8s forwards}
+@keyframes pat{0%{transform:scale(0)}25%{transform:scale(1.2)}60%{transform:scale(1);opacity:1}to{transform:scale(1.4) translateY(-30px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.kalp{animation-timing-function:steps(1)}}
+.perde{position:fixed;inset:0;z-index:4;background:#0008}
+#yor{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:68vh;height:68dvh;display:flex;flex-direction:column;background:#17151c;border-radius:20px 20px 0 0}
+#yor header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:6px 8px;border-bottom:1px solid #2c2934}#yor h1{grid-column:2;margin:0;font-size:17px;text-align:center}#y-kapat{width:44px;height:44px;font-size:26px;line-height:1}
+#y-liste{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 8px 16px 16px}
+.y{display:grid;grid-template-columns:38px 1fr 46px;column-gap:10px;padding-top:12px}.y.alt2{margin-left:46px;grid-template-columns:30px 1fr 46px}
+.y .yuz{width:38px;height:38px;font-size:16px}.y.alt2 .yuz{width:30px;height:30px;font-size:13px}
+.y b{font-size:14px;font-weight:600;color:var(--soft)}.y p{color:#fff;overflow-wrap:anywhere}
+.y .is{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;font-size:14px;color:#a5a1b0}.y .is button{min-height:44px;font-weight:500}
+.y .kb{min-height:48px;display:grid;justify-items:center;align-content:start;font-size:13px;color:var(--soft)}.y .kb svg{width:22px;height:22px;fill:none;stroke:#c9c6d1;stroke-width:2}.y .kb.ok svg{fill:var(--mor);stroke:var(--mor)}
+#y-kime{display:flex;align-items:center;justify-content:space-between;padding-left:16px;font-size:14px;color:var(--soft);background:#211e28}#y-kime button{width:44px;height:44px;font-size:22px}
+#yor form{display:flex;gap:10px;padding:10px 12px;border-top:1px solid #2c2934}#y-metin{flex:1;height:46px;border-radius:23px;background:#2a2732}#y-yolla{height:46px;padding:0 18px;border-radius:23px;background:var(--mor);font-weight:600}#y-yolla:disabled{background:#2a2732;color:#8b8796}
+#soru{position:fixed;inset:0;z-index:6;background:#000b;display:grid;place-items:center;padding:20px}#soru>div{background:#211e28;border-radius:20px;padding:20px;width:min(330px,100%);max-height:90vh;overflow-y:auto;text-align:center}#soru h1{font-size:19px}#soru .b{margin-top:10px;min-height:48px}
+#not{position:fixed;z-index:7;left:50%;bottom:84px;transform:translateX(-50%);width:max-content;max-width:88%;background:#fff;color:#111;padding:11px 18px;border-radius:14px;font-weight:500;text-align:center}
+.eng{display:flex;justify-content:space-between;align-items:center;min-height:48px}
 .sure{position:absolute;z-index:2;left:0;bottom:0;width:100%;height:3px;background:#fff3}.sure i{display:block;width:0;height:100%;background:#fff}
 #a-bos{height:100%;display:grid;place-content:center;text-align:center;padding:24px}
 .iki{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
@@ -143,7 +161,7 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 
 <section id="ev" hidden>
   <div class="bar"><b id="p-marka">Movra</b><button class="l" id="p-geri">‹ Geri</button><button class="l" id="p-cik" data-cik>Çıkış yap</button></div>
-  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><div class="iki"><button class="b s" id="p-duzenle" data-duzenle>Profili düzenle</button></div></div>
+  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><div class="iki"><button class="b s" id="p-duzenle" data-duzenle>Profili düzenle</button><button class="b s" id="p-sikayet">Şikayet et</button><button class="b s" id="p-engel">Engelle</button></div></div>
   <div class="izg" id="izgara"></div><p class="bos" id="p-bos">Yükleniyor…</p>
 </section>
 
@@ -171,6 +189,15 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
   <button id="m-ekle" aria-label="Paylaş"><span>+</span></button>
   <button id="m-ben"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.500"/><path d="M3 21c0-5 4-7 9-7s9 2 9 7z"/></svg>Profil</button>
 </nav>
+<div class="perde" id="y-perde" hidden></div>
+<section id="yor" role="dialog" aria-labelledby="y-bas" hidden>
+  <header><h1 id="y-bas">Yorumlar</h1><button id="y-kapat" aria-label="Yorumları kapat">×</button></header>
+  <div id="y-liste"></div>
+  <div id="y-kime" hidden><span></span><button id="y-vaz" aria-label="Yanıtlamaktan vazgeç">×</button></div>
+  <form id="y-form"><input id="y-metin" maxlength="150" autocomplete="off" placeholder="Yorum yaz" aria-label="Yorum yaz"><button id="y-yolla" disabled>Gönder</button></form>
+</section>
+<div id="soru" role="dialog" aria-modal="true" aria-labelledby="q-bas" hidden><div><h1 id="q-bas"></h1><p></p><p class="hata" role="alert"></p><div></div></div></div>
+<div id="not" role="status" hidden></div>
 <div id="sor" role="dialog" aria-label="Silme onayı" hidden><div><h1>Paylaşım silinsin mi?</h1><p>Bunu geri alamazsın.</p><p class="hata" role="alert"></p><button class="b" id="s-evet">Sil</button><button class="b s" id="s-hayir">Vazgeç</button></div></div>
 
 <form id="duz" novalidate hidden>
@@ -181,12 +208,13 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
   <p class="hata" role="alert"></p>
   <button class="b">Kaydet</button>
   <p class="alt"><button type="button" class="l" data-git="ev">Vazgeç</button></p>
+  <h1 style="margin-top:28px;font-size:17px">Engellediklerin</h1><div id="d-engel"></div>
 </form>
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=7"></script>
-<script src="tus.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="supabase.js?v=8"></script>
+<script src="tus.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
