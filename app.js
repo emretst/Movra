@@ -2,7 +2,7 @@
 {
 const PROJE = 'https://pezhjdiajhvkztptvjqk.supabase.co';
 const ANAHTAR = 'sb_publishable_BKi_mzH78y3us8s-x2Bjhg_u6gyTvjn';
-const GOOGLE_ACIK = false; // Google girişi Supabase'de kurulunca true olacak
+const GOOGLE_ACIK = true;
 const ADRES = location.origin + location.pathname;
 
 const $ = i => document.getElementById(i);
@@ -179,8 +179,8 @@ document.onclick = e => {
   }
 };
 
-// E-postadaki bağlantı eskimişse adreste hata bilgisi gelir
-const gelen = new URLSearchParams(location.hash.slice(1));
+// E-posta bağlantısı eskimişse ya da Google girişi yarım kaldıysa adreste hata bilgisi gelir
+const gelen = new URLSearchParams(location.hash.slice(1) || location.search);
 const eski = gelen.get('error_code') || gelen.get('error');
 if (eski) history.replaceState(null, '', ADRES);
 
@@ -190,7 +190,8 @@ sb.auth.onAuthStateChange((olay, s) => {
   if (!s) {
     acik = ''; yenileme = false; ben = null; benResim = '';
     return eski && olay === 'INITIAL_SESSION'
-      ? sonuc('Bağlantı geçersiz', 'Bu bağlantının süresi dolmuş ya da daha önce kullanılmış. Hesabını doğruladıysan giriş yapabilirsin.')
+      ? !eski.startsWith('otp') ? sonuc('Giriş tamamlanamadı', 'Google ile giriş yarıda kaldı ya da izin verilmedi. Tekrar deneyebilirsin.')
+      : sonuc('Bağlantı geçersiz', 'Bu bağlantının süresi dolmuş ya da daha önce kullanılmış. Hesabını doğruladıysan giriş yapabilirsin.')
       : git('giris');
   }
   if (acik === s.user.id) return;
