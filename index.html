@@ -5,7 +5,7 @@
 <title>Movra</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -39,6 +39,15 @@ input[aria-invalid=true]{outline:2px solid #ff6b7d}
 .l{min-height:44px;color:#b98aff;font-weight:600}
 .b:disabled{opacity:.6;cursor:default}
 .hata{color:#ff8f9d;margin-top:14px}.hata:empty{display:none}
+.bar{display:flex;align-items:center;justify-content:space-between;min-height:60px;padding:6px 20px}.bar b{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.kim{display:grid;justify-items:center;text-align:center;padding:16px 20px 28px;border-bottom:1px solid #2c2934}
+.yuz{width:104px;height:104px;border-radius:50%;overflow:hidden;background:var(--mor);display:grid;place-items:center;font-size:42px;font-weight:700}
+.yuz img{width:100%;height:100%;object-fit:cover;display:block}
+.kim h1{margin-top:14px;overflow-wrap:anywhere}.kim p{max-width:320px;overflow-wrap:anywhere}
+.kim .b{width:auto;padding:0 28px;margin-top:18px}
+.bos{text-align:center;padding:44px 24px}
+#rsm{display:flex;align-items:center;gap:16px;margin-top:14px}#rsm .yuz{flex:none;width:84px;height:84px;font-size:34px}#rsm .l{margin-right:16px}
+textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;background:#211e28;color:#fff;font:16px/1.4 Outfit,sans-serif;padding:13px 16px;resize:none}
 .alt{text-align:center;margin-top:10px}
 </style>
 </head>
@@ -97,7 +106,21 @@ input[aria-invalid=true]{outline:2px solid #ff6b7d}
   <button class="b">Kaydet</button>
 </form>
 
-<section id="ev" class="ic" hidden><h1></h1><p>Üyeliğin çalışıyor. Video akışı sonraki adımda buraya gelecek.</p><button class="b s" data-cik>Çıkış yap</button></section>
+<section id="ev" hidden>
+  <div class="bar"><b>Movra</b><button class="l" data-cik>Çıkış yap</button></div>
+  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><button class="b s" data-duzenle>Profili düzenle</button></div>
+  <p class="bos">Paylaşımların burada görünecek. Video ekleme sıradaki parçalarda gelecek.</p>
+</section>
+
+<form id="duz" novalidate hidden>
+  <h1>Profili düzenle</h1>
+  <div id="rsm"><span class="yuz" id="d-yuz"></span><div><button type="button" class="l" id="rsec">Resim seç</button><button type="button" class="l" id="rsil">Kaldır</button></div><input type="file" id="rdosya" accept="image/*" hidden></div>
+  <label for="d-ad">Kullanıcı adı</label><div class="k"><input id="d-ad" autocomplete="off" autocapitalize="none" maxlength="20"></div><div class="h"></div>
+  <label for="d-tanit">Tanıtım yazısı</label><textarea id="d-tanit" rows="3" maxlength="100"></textarea>
+  <p class="hata" role="alert"></p>
+  <button class="b">Kaydet</button>
+  <p class="alt"><button type="button" class="l" data-git="ev">Vazgeç</button></p>
+</form>
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
