@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '10';
+const SURUM = '11';
 if (document.querySelector('meta[name=surum]')?.content !== SURUM && !location.search.includes('s=' + SURUM))
   location.replace(location.pathname + '?s=' + SURUM + location.hash);
 
