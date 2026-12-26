@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="13">
+<meta name="surum" content="14">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'">
@@ -72,8 +72,8 @@ nav span{width:54px;height:36px;border-radius:12px;background:var(--mor);color:#
 @keyframes pat{0%{transform:scale(0)}25%{transform:scale(1.2)}60%{transform:scale(1);opacity:1}to{transform:scale(1.4) translateY(-30px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.kalp{animation-timing-function:steps(1)}}
 .perde{position:fixed;inset:0;z-index:4;background:#0008}
-#yor{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:68vh;height:68dvh;display:flex;flex-direction:column;background:#17151c;border-radius:20px 20px 0 0}
-#yor header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:6px 8px;border-bottom:1px solid #2c2934}#yor h1{grid-column:2;margin:0;font-size:17px;text-align:center}#y-kapat{width:44px;height:44px;font-size:26px;line-height:1}
+#yor,#gon{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:68vh;height:68dvh;display:flex;flex-direction:column;background:#17151c;border-radius:20px 20px 0 0}
+#yor header,#gon header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:6px 8px;border-bottom:1px solid #2c2934}#yor h1,#gon h1{grid-column:2;margin:0;font-size:17px;text-align:center}#y-kapat,#g-kapat{width:44px;height:44px;font-size:26px;line-height:1}
 #y-liste{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 8px 16px 16px}
 .y{display:grid;grid-template-columns:38px 1fr 46px;column-gap:10px;padding-top:12px}.y.alt2{margin-left:46px;grid-template-columns:30px 1fr 46px}
 .y .yuz{width:38px;height:38px;font-size:16px}.y.alt2 .yuz{width:30px;height:30px;font-size:13px}
@@ -111,6 +111,8 @@ nav span{width:54px;height:36px;border-radius:12px;background:var(--mor);color:#
 .me{align-self:flex-start;max-width:80%;padding:9px 14px;border-radius:18px;background:#2a2732;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}.me.b2{align-self:flex-end;background:#7a2ff0}.me small{display:block;font-size:12px;color:#d6d2e0;margin-top:2px}.me.b2 small{text-align:right;color:#eadcff}
 #h-kapali{padding:16px 20px calc(16px + var(--alt));text-align:center;border-top:1px solid #2c2934}
 #h-form{display:flex;align-items:flex-end;gap:10px;padding:10px 12px calc(10px + var(--alt));border-top:1px solid #2c2934}#h-metin{flex:1;margin:0;border-radius:22px;background:#2a2732;padding:11px 18px;max-height:120px}#h-yolla{height:46px;padding:0 18px;border-radius:23px;background:var(--mor);font-weight:600}#h-yolla:disabled{background:#2a2732;color:#8b8796}
+#g-liste{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(12px + var(--alt))}#g-dis{margin:14px 16px 6px;width:auto;flex:none}.ku:disabled{background:#2a2732;color:#c9c6d1;cursor:default}
+.mt{align-self:flex-start;position:relative;width:132px;height:176px;border-radius:16px;overflow:hidden;background:#211e28;margin-top:4px}.mt.b2{align-self:flex-end}.mt img{width:100%;height:100%;object-fit:cover;display:block}.mt span{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;font-size:13px;font-weight:600;text-align:left;overflow-wrap:anywhere;background:linear-gradient(transparent,#000c)}.mt.vd::after{content:"";position:absolute;right:11px;top:11px;border:7px solid transparent;border-left:12px solid #fff;border-right:0;filter:drop-shadow(0 0 2px #000)}
 .sure{position:absolute;z-index:2;left:0;bottom:0;width:100%;height:3px;background:#fff3}.sure i{display:block;width:0;height:100%;background:#fff}
 #a-bos{height:100%;display:grid;place-content:center;text-align:center;padding:24px}
 .iki{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
@@ -240,6 +242,12 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
   <div id="y-kime" hidden><span></span><button id="y-vaz" aria-label="Yanıtlamaktan vazgeç">×</button></div>
   <form id="y-form"><input id="y-metin" maxlength="150" autocomplete="off" placeholder="Yorum yaz" aria-label="Yorum yaz"><button id="y-yolla" disabled>Gönder</button></form>
 </section>
+<div class="perde" id="g-perde" hidden></div>
+<section id="gon" role="dialog" aria-labelledby="g-bas" hidden>
+  <header><h1 id="g-bas">Gönder</h1><button id="g-kapat" aria-label="Kapat">×</button></header>
+  <button class="b s" id="g-dis">Movra dışında paylaş</button>
+  <div id="g-liste"></div>
+</section>
 <div id="soru" role="dialog" aria-modal="true" aria-labelledby="q-bas" hidden><div><h1 id="q-bas"></h1><p></p><p class="hata" role="alert"></p><div></div></div></div>
 <div id="not" role="status" hidden></div>
 
@@ -257,8 +265,8 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=13"></script>
-<script src="tus.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="supabase.js?v=14"></script>
+<script src="tus.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '13';
+const SURUM = '14';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 if (document.querySelector('meta[name=surum]')?.content !== SURUM && !location.search.includes('s=' + SURUM))
@@ -25,7 +25,7 @@ const git = e => {
   const sayfa = e === 'akis' && !liste ? 'm-ana' : e === 'ara' ? 'm-ara' : e === 'bil' ? 'm-bil' : e === 'ev' && kim === ben ? 'm-ben' : '';
   menu.querySelectorAll('button').forEach(b => b.toggleAttribute('aria-current', b.id === sayfa));
   $('a-geri').hidden = e !== 'akis' || !gecmis.length;
-  yorKapat(); $('soru').hidden = true;
+  yorKapat(); gonKapat(); $('soru').hidden = true;
   scrollTo(0, 0); akisDurum();
 };
 const sonuc = (baslik, metin) => {
@@ -384,7 +384,7 @@ $('y-form').onsubmit = async e => {
     yorYaz(); yorumlar.push(y); $('y-metin').value = ''; yanitla(null); yorCiz(); y.satir.scrollIntoView({ block: 'nearest' });
   } catch (x) { not(cevir(x)); $('y-yolla').disabled = !$('y-metin').value.trim(); }
 };
-addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('soru').hidden) $('soru').hidden = true; else yorKapat(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('soru').hidden) $('soru').hidden = true; else { yorKapat(); gonKapat(); } } });
 
 // Ana akış
 const akis = $('akis');
@@ -449,7 +449,7 @@ const kart = (p, kapak, adres, resim) => {
   const yaz = () => { kb.classList.toggle('ok', p.begendim); kb.setAttribute('aria-pressed', p.begendim); kb.lastChild.textContent = say(p.begeni || 0); yb.lastChild.textContent = say(p.yorum || 0); };
   const begen = () => begeniDegis('begeniler', 'paylasim', p, yaz);
   kb.onclick = begen; yb.onclick = () => yorAc(p, yaz); yaz();
-  const gb = dugme('Gönder', OK); gb.lastChild.textContent = 'Gönder'; gb.onclick = () => gonder(p);
+  const gb = dugme('Gönder', OK); gb.lastChild.textContent = 'Gönder'; gb.onclick = () => gonAc(p);
   dugme('Diğer seçenekler', NOKTA).onclick = p.sahip === ben.id ? () => paylasimSil(p) : () => soru('@' + k.kullanici_adi, '', [
     ['Paylaşımı şikayet et', () => sikayetSor('paylasim', p.id)], ['Kişiyi engelle', () => engelSor(k)]]);
   kutu.append(tap, bilgi, yan);
@@ -507,6 +507,33 @@ function akisCikar(id) {
   if (i === aktif) { oyn.pause(); oyn.remove(); aktif = -1; s.kutu.remove(); sec(Math.min(i, sira.length - 1)); akisDurum(); } else { s.kutu.remove(); if (i < aktif) aktif--; }
   if (!sira.length && !liste) akisYazi('Henüz paylaşım yok. İlkini eklemek için + butonuna bas.');
 }
+
+// Gönder penceresi: karşılıklı takip edilen kişilere mesaj olarak ya da bağlantıyla
+let gonP = null;
+const GONDERI = 'Bir paylaşım gönderdi';
+function gonKapat() { gonP = null; $('gon').hidden = $('g-perde').hidden = true; }
+$('g-kapat').onclick = $('g-perde').onclick = gonKapat;
+$('g-dis').onclick = () => { const p = gonP; gonKapat(); gonder(p); };
+const gonAc = async p => {
+  gonP = p; const kutu = $('g-liste'); kutu.replaceChildren(el('p', 'bos', 'Yükleniyor…'));
+  $('gon').hidden = $('g-perde').hidden = false; $('g-kapat').focus({ preventScroll: true });
+  try {
+    const ark = [...await arkadasAl()], l = ark.length ? await dene(sb.from('profiller').select('*').in('id', ark).order('kullanici_adi')) : [];
+    const r = await imzala('profil', l.map(k => k.resim).filter(Boolean));
+    if (gonP !== p) return;
+    if (!l.length) return kutu.replaceChildren(el('p', 'bos', 'Birbirinizi takip ettiğin kişiler burada çıkar. Şimdilik bağlantıyla paylaşabilirsin.'));
+    kutu.replaceChildren(...l.map(k => {
+      const b = el('button', 'ku', 'Gönder');
+      const yolla = async () => {
+        if (b.disabled) return; b.disabled = true; b.textContent = 'Bekle…';
+        const { error } = await sb.from('mesajlar').insert({ alan: k.id, metin: GONDERI, paylasim: p.id });
+        b.textContent = error ? 'Gönder' : 'Gönderildi'; b.disabled = !error; if (error) not('Gönderilemedi, tekrar dene');
+      };
+      b.setAttribute('aria-live', 'polite'); b.onclick = yolla;
+      return kisiSatir(k, r[k.resim], '', b, yolla);
+    }));
+  } catch (e) { if (gonP === p) kutu.replaceChildren(el('p', 'bos', 'Kişiler yüklenemedi. Kapatıp tekrar aç.')); }
+};
 
 // Paylaşımın bağlantısını gönderir: telefonda paylaş menüsü, yoksa kopyalama
 const gonder = async p => {
@@ -637,9 +664,21 @@ const mesajKutusu = async () => {
 let sohK = null, sohResim = '', sohSaat = 0, mesajlar = [], dahaEski = false, sohNo = 0;
 const boyut = () => { if (simdi === 'soh' && window.visualViewport) { $('soh').style.height = visualViewport.height + 'px'; scrollTo(0, 0); } };
 window.visualViewport?.addEventListener('resize', () => { const l = $('h-liste'), son = l.scrollHeight - l.scrollTop - l.clientHeight < 80; boyut(); if (son) l.scrollTop = l.scrollHeight; });
-function sohKapat() { if (!sohK) return; sohNo++; clearInterval(sohSaat); sohK = null; mesajlar = []; $('h-liste').replaceChildren(); }
+function sohKapat() { if (!sohK) return; sohNo++; clearInterval(sohSaat); sohK = null; mesajlar = []; sohPay = {}; $('h-liste').replaceChildren(); }
 const saat = t => new Date(t).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' });
 const gun = t => new Date(t).toLocaleDateString('tr', { day: 'numeric', month: 'long', year: 'numeric' });
+// Mesajla gelen paylaşımlar: numarası -> { p, kapak }, görülemiyorsa null
+let sohPay = {};
+const sohPayAl = async () => {
+  const no = sohNo, idler = [...new Set(mesajlar.map(m => m.paylasim).filter(i => i && !(i in sohPay)))];
+  if (!idler.length) return;
+  try {
+    const l = await dene(sb.from('paylasimlar').select(SECIM).in('id', idler)), k = await imzala('paylasim', l.map(p => p.kapak).filter(Boolean));
+    if (no !== sohNo) return;
+    idler.forEach(i => { sohPay[i] = null; }); l.forEach(p => { sohPay[p.id] = { p, kapak: k[p.kapak] }; });
+    const kutu = $('h-liste'), alttan = kutu.scrollHeight - kutu.scrollTop; sohCiz(); kutu.scrollTop = kutu.scrollHeight - alttan;
+  } catch (e) {}
+};
 const mesajSor = m => soru(m.gonderen === ben.id ? 'Mesajın' : 'Mesaj', m.metin.length > 120 ? m.metin.slice(0, 120) + '…' : m.metin, [
   ['Kopyala', async () => { try { await navigator.clipboard.writeText(m.metin); not('Mesaj kopyalandı'); } catch (e) { not('Kopyalanamadı'); } }],
   m.gonderen === ben.id
@@ -652,10 +691,17 @@ const sohCiz = () => {
   let g = '';
   for (const m of mesajlar) {
     const x = gun(m.olusturma); if (x !== g) ek.push(el('p', 'gun', g = x));
-    const b = el('button', 'me' + (m.gonderen === ben.id ? ' b2' : ''), m.metin); b.append(el('small', '', saat(m.olusturma))); b.onclick = () => mesajSor(m); ek.push(b);
+    const benim = m.gonderen === ben.id ? ' b2' : '', g2 = m.paylasim && sohPay[m.paylasim];
+    if (m.paylasim && g2 !== null) {
+      const t = el('button', 'mt' + benim + (g2?.p.tur === 'video' ? ' vd' : '')); t.setAttribute('aria-label', 'Paylaşımı aç');
+      if (g2?.kapak) { const i = new Image(); i.alt = ''; i.src = g2.kapak; t.append(i); }
+      if (g2) { t.append(el('span', '', '@' + g2.p.profiller.kullanici_adi)); t.onclick = () => ilerleGit(() => akisListe([g2.p], 0)); }
+      ek.push(t);
+    }
+    const b = el('button', 'me' + benim, m.paylasim && g2 === null ? 'Bu paylaşım sana açık değil' : m.metin); b.append(el('small', '', saat(m.olusturma))); b.onclick = () => mesajSor(m); ek.push(b);
   }
   if (!mesajlar.length) ek.push(el('p', 'gun', 'İlk mesajı sen yaz.'));
-  kutu.replaceChildren(...ek);
+  kutu.replaceChildren(...ek); sohPayAl();
 };
 const sohSorgu = k => sb.from('mesajlar').select('*').or('and(gonderen.eq.' + k.id + ',alan.eq.' + ben.id + '),and(gonderen.eq.' + ben.id + ',alan.eq.' + k.id + ')');
 const okudum = async k => { if (!document.hidden && mesajlar.some(m => m.alan === ben.id && !m.okundu)) { mesajlar.forEach(m => { m.okundu = true; }); await sb.from('mesajlar').update({ okundu: true }).eq('alan', ben.id).eq('gonderen', k.id).eq('okundu', false); noktaBak(); } };
