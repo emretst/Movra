@@ -1,9 +1,11 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '11';
+const SURUM = '12';
+// Gönderilen bağlantıdaki paylaşım (?p=...)
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 if (document.querySelector('meta[name=surum]')?.content !== SURUM && !location.search.includes('s=' + SURUM))
-  location.replace(location.pathname + '?s=' + SURUM + location.hash);
+  location.replace(location.pathname + '?s=' + SURUM + (UUID.test(gelenPay) ? '&p=' + gelenPay : '') + location.hash);
 
 const PROJE = 'https://pezhjdiajhvkztptvjqk.supabase.co';
 const ANAHTAR = 'sb_publishable_BKi_mzH78y3us8s-x2Bjhg_u6gyTvjn';
@@ -303,6 +305,7 @@ const engelListe = async () => {
 // Beğeni
 const KALP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg>';
 const BALON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6 3 2 6.500 2 11c0 2.600 1.400 4.900 3.600 6.300L5 22l5-3.200q1 .2 2 .2c6 0 10-3.500 10-8s-4-8-10-8z"/></svg>';
+const OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4l9 8-9 8v-5c-5 0-8 1.500-11 5 1-7 5-11 11-11z"/></svg>';
 const NOKTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="19" cy="12" r="2.200"/></svg>';
 const say = n => n < 1000 ? String(n) : (n / 1000).toFixed(1).replace('.', ',') + ' B';
 const begendiklerim = async (tablo, alan, idler) => {
@@ -443,6 +446,7 @@ const kart = (p, kapak, adres, resim) => {
   const yaz = () => { kb.classList.toggle('ok', p.begendim); kb.setAttribute('aria-pressed', p.begendim); kb.lastChild.textContent = say(p.begeni || 0); yb.lastChild.textContent = say(p.yorum || 0); };
   const begen = () => begeniDegis('begeniler', 'paylasim', p, yaz);
   kb.onclick = begen; yb.onclick = () => yorAc(p, yaz); yaz();
+  const gb = dugme('Gönder', OK); gb.lastChild.textContent = 'Gönder'; gb.onclick = () => gonder(p);
   dugme('Diğer seçenekler', NOKTA).onclick = p.sahip === ben.id ? () => paylasimSil(p) : () => soru('@' + k.kullanici_adi, '', [
     ['Paylaşımı şikayet et', () => sikayetSor('paylasim', p.id)], ['Kişiyi engelle', () => engelSor(k)]]);
   kutu.append(tap, bilgi, yan);
@@ -500,6 +504,23 @@ function akisCikar(id) {
   if (i === aktif) { oyn.pause(); oyn.remove(); aktif = -1; s.kutu.remove(); sec(Math.min(i, sira.length - 1)); akisDurum(); } else { s.kutu.remove(); if (i < aktif) aktif--; }
   if (!sira.length && !liste) akisYazi('Henüz paylaşım yok. İlkini eklemek için + butonuna bas.');
 }
+
+// Paylaşımın bağlantısını gönderir: telefonda paylaş menüsü, yoksa kopyalama
+const gonder = async p => {
+  const url = ADRES + '?p=' + p.id;
+  if (navigator.share) {
+    try { return await navigator.share({ title: 'Movra', text: '@' + p.profiller.kullanici_adi + ' Movra\'da paylaştı', url }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); not('Bağlantı kopyalandı'); } catch (e) { soru('Bağlantı', url, [], 'Kapat'); }
+};
+// Bağlantıyla gelinen paylaşımı açar, geri tuşu ana akışa döner
+const baglantiAc = async id => {
+  git('akis'); akisTemizle(); akisYazi('Yükleniyor…');
+  const { data, error } = await sb.from('paylasimlar').select(SECIM).eq('id', id).maybeSingle();
+  if (!ben) return;
+  if (!data) { not(error ? 'Paylaşım açılamadı, bağlantıya tekrar bas' : 'Bu paylaşım silinmiş ya da sana açık değil'); akisYukle(true); return git('akis'); }
+  gecmis = [() => { akisYukle(true); git('akis'); }]; akisListe([data], 0);
+};
 
 // Arama
 let araNo = 0, araSaat;
@@ -587,7 +608,9 @@ const oturum = async kisi => {
       p = await dene(sb.from('profiller').select('*').eq('id', kisi.id).single());
     }
     ben = kim = p; benResim = '';
-    gecmis = []; akisYukle(true); git('akis'); noktaBak();
+    gecmis = []; const istenen = bekleyenPay();
+    if (istenen) baglantiAc(istenen); else { akisYukle(true); git('akis'); }
+    noktaBak();
     sb.from('takipler').select('takip_edilen').eq('takip_eden', p.id).then(({ data }) => { if (ben?.id === p.id) takipte = new Set((data || []).map(x => x.takip_edilen)); });
     if (p.resim) resimAl(p.resim).then(u => { if (ben?.resim === p.resim) { benResim = u; if (kim === ben) evCiz(); } }).catch(() => {});
   } catch (e) { git('giris'); $('giris').querySelector('.hata').textContent = cevir(e); }
@@ -701,6 +724,18 @@ setTimeout(() => {
   $('bekle').firstElementChild.textContent = 'Açılması uzun sürdü. İnternetini kontrol et, açık olan diğer Movra sekmelerini kapat ve yeniden dene.';
   $('bekle').append(b);
 }, 10000);
+
+// Bağlantıdaki paylaşım girişten sonra açılmak üzere saklanır
+const PAYLAS = 'movra-paylasim';
+if (UUID.test(gelenPay)) {
+  try { localStorage.setItem(PAYLAS, JSON.stringify([gelenPay, Date.now()])); } catch (e) {}
+  history.replaceState(null, '', ADRES + location.hash);
+}
+function bekleyenPay() {
+  let p = UUID.test(gelenPay) && !bekleyenPay.bitti ? gelenPay : null;
+  try { const [id, t] = JSON.parse(localStorage.getItem(PAYLAS)) || []; if (UUID.test(id) && Date.now() - t < 86400000) p = id; localStorage.removeItem(PAYLAS); } catch (e) {}
+  bekleyenPay.bitti = true; return p;
+}
 
 let acik = '';
 sb.auth.onAuthStateChange((olay, s) => {
