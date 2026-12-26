@@ -1,11 +1,13 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '15';
+const SURUM = '16';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
+// Telefon bildirimine basınca gelen ekran: b bildirimler, m mesajlar
+let gelenAc = new URLSearchParams(location.search).get('ac');
 if (document.querySelector('meta[name=surum]')?.content !== SURUM && !location.search.includes('s=' + SURUM))
-  location.replace(location.pathname + '?s=' + SURUM + (UUID.test(gelenPay) ? '&p=' + gelenPay : '') + location.hash);
+  location.replace(location.pathname + '?s=' + SURUM + (UUID.test(gelenPay) ? '&p=' + gelenPay : '') + (/^[bm]$/.test(gelenAc) ? '&ac=' + gelenAc : '') + location.hash);
 
 const PROJE = 'https://pezhjdiajhvkztptvjqk.supabase.co';
 const ANAHTAR = 'sb_publishable_BKi_mzH78y3us8s-x2Bjhg_u6gyTvjn';
@@ -141,7 +143,7 @@ const secCiz = adres => {
 };
 const duzAc = () => {
   yeniResim = null; $('d-ad').value = ben.kullanici_adi; $('d-tanit').value = ben.tanitim; $('d-acik').checked = ben.begeni_acik;
-  alanHata($('d-ad'), ''); $('duz').querySelector('.hata').textContent = ''; secCiz(benResim); git('duz'); engelListe();
+  alanHata($('d-ad'), ''); $('duz').querySelector('.hata').textContent = ''; secCiz(benResim); git('duz'); engelListe(); telYaz();
 };
 $('rsec').onclick = () => $('rdosya').click();
 $('rsil').onclick = () => { yeniResim = ''; secCiz(''); };
@@ -606,7 +608,7 @@ const noktaBak = async () => {
 setInterval(noktaBak, 60000); document.addEventListener('visibilitychange', noktaBak);
 const bilAc = x => {
   bilSek = x; $('b-bil').setAttribute('aria-selected', x === 'b'); $('b-mes').setAttribute('aria-selected', x === 'm');
-  git('bil'); if (x === 'b') bildirimler(); else mesajKutusu();
+  git('bil'); telYaz(); if (x === 'b') bildirimler(); else mesajKutusu();
 };
 $('m-bil').onclick = () => { gecmis = []; bilAc(yeniM && !yeniB ? 'm' : 'b'); };
 $('b-bil').onclick = () => bilAc('b'); $('b-mes').onclick = () => bilAc('m');
@@ -755,6 +757,44 @@ $('p-mesaj').onclick = async e => {
   e.target.disabled = false;
 };
 
+// Telefon bildirimleri
+const telVar = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const kayit = telVar ? navigator.serviceWorker.register('sw.js').catch(() => null) : Promise.resolve(null);
+if (telVar) navigator.serviceWorker.addEventListener('message', e => { if (ben && /^[bm]$/.test(e.data?.ac)) { gecmis = []; bilAc(e.data.ac); } });
+const abone = async () => (await kayit)?.pushManager.getSubscription() ?? null;
+const telKaydet = a => { const j = a.toJSON(); return dene(sb.rpc('bildirim_ac', { p_adres: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth })); };
+const telYaz = async () => {
+  const a = await abone().catch(() => null), acik = !!a && Notification.permission === 'granted', red = telVar && Notification.permission === 'denied';
+  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) && !telVar;
+  $('b-ac').hidden = !telVar || acik || red;
+  $('d-tel').textContent = acik ? 'Bu cihazda açık' : red ? 'Bu cihazda izin kapalı. Telefonunun ayarlarından Movra için bildirimlere izin ver.' : telVar ? 'Bu cihazda kapalı' : iphone ? 'iPhone\'da bildirim almak için Movra\'yı ana ekrana ekle ve oradan aç.' : 'Bu tarayıcı bildirimleri desteklemiyor.';
+  $('d-telac').hidden = !telVar || red; $('d-telac').textContent = acik ? 'Kapat' : 'Aç';
+};
+// İzin penceresi yalnızca butona basınca açılabildiği için önce izin istenir
+const telAc = async () => {
+  if (await Notification.requestPermission() !== 'granted') return not('Bildirim izni verilmedi');
+  const k = await kayit; if (!k) throw new Error('kayit');
+  await navigator.serviceWorker.ready;
+  const c = await fetch(PROJE + '/functions/v1/bildirim', { headers: { apikey: ANAHTAR } }); if (!c.ok) throw new Error('anahtar');
+  const { anahtar } = await c.json(), ham = Uint8Array.from(atob(anahtar.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt());
+  const secenek = { userVisibleOnly: true, applicationServerKey: ham };
+  let a; try { a = await k.pushManager.subscribe(secenek); } catch (e) { if (e.name !== 'InvalidStateError') throw e; await (await abone())?.unsubscribe(); a = await k.pushManager.subscribe(secenek); }
+  try { await telKaydet(a); } catch (e) { await a.unsubscribe(); throw e; }
+  not('Bildirimler açıldı');
+};
+const telKapat = async () => {
+  const a = await abone(); if (!a) return;
+  await Promise.all([sb.rpc('bildirim_kapat', { p_adres: a.endpoint }), a.unsubscribe()]);
+};
+const telDugme = async b => {
+  b.disabled = true;
+  try { if (b.textContent === 'Kapat') { await telKapat(); not('Bildirimler kapatıldı'); } else await telAc(); } catch (e) { not('Bildirimler açılamadı, tekrar dene'); }
+  b.disabled = false; telYaz();
+};
+$('d-telac').onclick = e => telDugme(e.target); $('b-ac').lastElementChild.onclick = e => telDugme(e.target);
+// Girişte bu cihazın kaydı giriş yapan kişiye bağlanır
+const telTazele = async () => { try { const a = await abone(); if (a && Notification.permission === 'granted') await telKaydet(a); } catch (e) {} };
+
 // Hesap silme
 $('d-sil').onclick = () => { $('x-ad').value = ''; alanHata($('x-ad'), ''); $('hsil').querySelector('.hata').textContent = ''; git('hsil'); };
 $('x-vaz').onclick = () => git('duz');
@@ -788,8 +828,9 @@ const oturum = async kisi => {
     }
     ben = kim = p; benResim = '';
     gecmis = []; const istenen = bekleyenPay();
-    if (istenen) baglantiAc(istenen); else { akisYukle(true); git('akis'); }
-    noktaBak();
+    const ac = gelenAc; gelenAc = null; if (/^[bm]$/.test(ac)) history.replaceState(null, '', ADRES);
+    if (istenen) baglantiAc(istenen); else if (/^[bm]$/.test(ac)) { akisYukle(true); bilAc(ac); } else { akisYukle(true); git('akis'); }
+    noktaBak(); telTazele();
     sb.from('takipler').select('takip_edilen').eq('takip_eden', p.id).then(({ data }) => { if (ben?.id === p.id) takipte = new Set((data || []).map(x => x.takip_edilen)); });
     if (p.resim) resimAl(p.resim).then(u => { if (ben?.resim === p.resim) { benResim = u; if (kim === ben) evCiz(); } }).catch(() => {});
   } catch (e) { git('giris'); $('giris').querySelector('.hata').textContent = cevir(e); }
@@ -854,7 +895,7 @@ const GONDER = {
   async hsil() {
     if (adYap($('x-ad').value).replace(/^@/, '') !== ben.kullanici_adi) return alanHata($('x-ad'), 'Kullanıcı adın bu değil');
     await dosyalariSil('paylasim'); await dosyalariSil('profil');
-    await dene(sb.rpc('hesabimi_sil'));
+    await dene(sb.rpc('hesabimi_sil')); await telKapat().catch(() => {});
     await sb.auth.signOut({ scope: 'local' });
     sonuc('Hesabın silindi', 'Movra\'daki bütün bilgilerin kaldırıldı.');
   },
@@ -890,7 +931,7 @@ document.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.git) git(b.dataset.git);
   if ('duzenle' in b.dataset) duzAc();
-  if ('cik' in b.dataset) sb.auth.signOut({ scope: 'local' });
+  if ('cik' in b.dataset) { b.disabled = true; telKapat().catch(() => {}).then(() => sb.auth.signOut({ scope: 'local' })).finally(() => { b.disabled = false; }); }
   if ('google' in b.dataset) sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: ADRES } });
   if ('goster' in b.dataset) {
     const i = b.previousElementSibling, a = i.type === 'password';

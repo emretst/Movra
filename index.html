@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="15">
+<meta name="surum" content="16">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -113,6 +113,7 @@ nav span{width:54px;height:36px;border-radius:12px;background:var(--mor);color:#
 #h-form{display:flex;align-items:flex-end;gap:10px;padding:10px 12px calc(10px + var(--alt));border-top:1px solid #2c2934}#h-metin{flex:1;margin:0;border-radius:22px;background:#2a2732;padding:11px 18px;max-height:120px}#h-yolla{height:46px;padding:0 18px;border-radius:23px;background:var(--mor);font-weight:600}#h-yolla:disabled{background:#2a2732;color:#8b8796}
 #g-liste{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(12px + var(--alt))}#g-dis{margin:14px 16px 6px;width:auto;flex:none}.ku:disabled{background:#2a2732;color:#c9c6d1;cursor:default}
 .mt{align-self:flex-start;position:relative;width:132px;height:176px;border-radius:16px;overflow:hidden;background:#211e28;margin-top:4px}.mt.b2{align-self:flex-end}.mt img{width:100%;height:100%;object-fit:cover;display:block}.mt span{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;font-size:13px;font-weight:600;text-align:left;overflow-wrap:anywhere;background:linear-gradient(transparent,#000c)}.mt.vd::after{content:"";position:absolute;right:11px;top:11px;border:7px solid transparent;border-left:12px solid #fff;border-right:0;filter:drop-shadow(0 0 2px #000)}
+#b-ac{display:flex;align-items:center;gap:12px;margin:12px 16px 6px;padding:12px 14px;border-radius:16px;background:#211e28}#b-ac[hidden]{display:none}#b-ac p{flex:1;color:#fff}.ku2{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--mor);font-size:14px;font-weight:600}.ku2:disabled{opacity:.6}.eng .l{flex:none;margin-left:12px}
 .sure{position:absolute;z-index:2;left:0;bottom:0;width:100%;height:3px;background:#fff3}.sure i{display:block;width:0;height:100%;background:#fff}
 #a-bos{height:100%;display:grid;place-content:center;text-align:center;padding:24px}
 .iki{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
@@ -219,6 +220,7 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 
 <section id="bil" hidden>
   <div class="sek" role="tablist"><button role="tab" id="b-bil">Bildirimler<i class="no" hidden></i></button><button role="tab" id="b-mes">Mesajlar<i class="no" hidden></i></button></div>
+  <div id="b-ac" hidden><p>Movra kapalıyken de haberin olsun</p><button class="ku2">Bildirimleri aç</button></div>
   <div id="b-liste"></div>
 </section>
 
@@ -260,6 +262,7 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
   <p class="hata" role="alert"></p>
   <button class="b">Kaydet</button>
   <p class="alt"><button type="button" class="l" data-git="ev">Vazgeç</button></p>
+  <h1 style="margin-top:28px;font-size:17px">Telefon bildirimleri</h1><div class="eng"><span id="d-tel"></span><button type="button" class="l" id="d-telac"></button></div>
   <h1 style="margin-top:28px;font-size:17px">Engellediklerin</h1><div id="d-engel"></div>
   <h1 style="margin-top:28px;font-size:17px">Hesap</h1><button type="button" class="l" id="d-sil" style="color:#ff8f9d">Hesabımı sil</button>
 </form>
@@ -275,8 +278,8 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=15"></script>
-<script src="tus.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="supabase.js?v=16"></script>
+<script src="tus.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
