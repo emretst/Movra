@@ -3,20 +3,28 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="9">
+<meta name="surum" content="10">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Movra">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="simge/180.png">
+<link rel="icon" href="simge/192.png" type="image/png">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--mor:#8b3dff;--soft:#c9c6d1}
+:root{color-scheme:dark;--mor:#8b3dff;--soft:#c9c6d1;--alt:env(safe-area-inset-bottom,0px);--menu:calc(62px + var(--alt))}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#000;color:#fff;font:16px/1.45 Outfit,system-ui,sans-serif}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:2px solid #b98aff;outline-offset:2px}
 [hidden]{display:none!important}
-#app{max-width:480px;min-height:100vh;margin:auto;padding-bottom:28px}
+#app{max-width:480px;min-height:100vh;margin:auto;padding-bottom:calc(28px + var(--alt))}
 #on{margin:0;padding:10px 16px;background:#fff;color:#111;font-size:14px;font-weight:500;text-align:center}
 #ust{position:relative;height:190px;overflow:hidden}
 #ust svg{position:absolute;inset:0;width:100%;height:100%}
@@ -46,11 +54,11 @@ input[aria-invalid=true]{outline:2px solid #ff6b7d}
 .yuz img{width:100%;height:100%;object-fit:cover;display:block}
 .kim h1{margin-top:14px;overflow-wrap:anywhere}.kim p{max-width:320px;overflow-wrap:anywhere}
 .kim .b{width:auto;padding:0 28px;margin-top:18px}
-.menu #app{padding-bottom:70px}.menu.akista #app{padding:0}.menu.akista{overflow:hidden}
-nav{position:fixed;z-index:3;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:62px;background:#000;display:grid;grid-template-columns:repeat(5,1fr)}
+.menu #app{padding-bottom:calc(8px + var(--menu))}.menu.akista #app{padding:0}.menu.akista{overflow:hidden}
+nav{position:fixed;z-index:3;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:var(--menu);padding-bottom:var(--alt);background:#000;display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{position:relative;display:grid;place-content:center;justify-items:center;font-size:13px;color:#a5a1b0}nav svg{width:26px;height:26px;fill:currentColor;display:block}nav [aria-current]{color:#fff}
 nav span{width:54px;height:36px;border-radius:12px;background:var(--mor);color:#fff;font-size:28px;line-height:33px;text-align:center}
-#akis{position:relative;height:calc(100vh - 62px);height:calc(100dvh - 62px);overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}#akis::-webkit-scrollbar{display:none}
+#akis{position:relative;height:calc(100vh - var(--menu));height:calc(100dvh - var(--menu));overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}#akis::-webkit-scrollbar{display:none}
 .v{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#0d0b11;user-select:none;-webkit-user-select:none}
 .v>img,.v>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.v>.dolu{object-fit:cover}
 .v::after{content:"";position:absolute;inset:60% 0 0;background:linear-gradient(transparent,#000c);pointer-events:none}
@@ -73,9 +81,9 @@ nav span{width:54px;height:36px;border-radius:12px;background:var(--mor);color:#
 .y .is{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;font-size:14px;color:#a5a1b0}.y .is button{min-height:44px;font-weight:500}
 .y .kb{min-height:48px;display:grid;justify-items:center;align-content:start;font-size:13px;color:var(--soft)}.y .kb svg{width:22px;height:22px;fill:none;stroke:#c9c6d1;stroke-width:2}.y .kb.ok svg{fill:var(--mor);stroke:var(--mor)}
 #y-kime{display:flex;align-items:center;justify-content:space-between;padding-left:16px;font-size:14px;color:var(--soft);background:#211e28}#y-kime button{width:44px;height:44px;font-size:22px}
-#yor form{display:flex;gap:10px;padding:10px 12px;border-top:1px solid #2c2934}#y-metin{flex:1;height:46px;border-radius:23px;background:#2a2732}#y-yolla{height:46px;padding:0 18px;border-radius:23px;background:var(--mor);font-weight:600}#y-yolla:disabled{background:#2a2732;color:#8b8796}
+#yor form{display:flex;gap:10px;padding:10px 12px calc(10px + var(--alt));border-top:1px solid #2c2934}#y-metin{flex:1;height:46px;border-radius:23px;background:#2a2732}#y-yolla{height:46px;padding:0 18px;border-radius:23px;background:var(--mor);font-weight:600}#y-yolla:disabled{background:#2a2732;color:#8b8796}
 #soru{position:fixed;inset:0;z-index:6;background:#000b;display:grid;place-items:center;padding:20px}#soru>div{background:#211e28;border-radius:20px;padding:20px;width:min(330px,100%);max-height:90vh;overflow-y:auto;text-align:center}#soru h1{font-size:19px}#soru .b{margin-top:10px;min-height:48px}
-#not{position:fixed;z-index:7;left:50%;bottom:84px;transform:translateX(-50%);width:max-content;max-width:88%;background:#fff;color:#111;padding:11px 18px;border-radius:14px;font-weight:500;text-align:center}
+#not{position:fixed;z-index:7;left:50%;bottom:calc(22px + var(--menu));transform:translateX(-50%);width:max-content;max-width:88%;background:#fff;color:#111;padding:11px 18px;border-radius:14px;font-weight:500;text-align:center}
 .eng{display:flex;justify-content:space-between;align-items:center;min-height:48px}
 #a-geri{position:absolute;z-index:4;left:12px;top:10px;min-height:44px;padding:0 14px;border-radius:22px;background:#0009;font-weight:600}
 #akisk{position:relative}
@@ -233,8 +241,8 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=9"></script>
-<script src="tus.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="supabase.js?v=10"></script>
+<script src="tus.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
