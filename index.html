@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="12">
+<meta name="surum" content="13">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'">
@@ -102,6 +102,15 @@ nav span{width:54px;height:36px;border-radius:12px;background:var(--mor);color:#
 #nokta{position:absolute;top:9px;left:calc(50% + 7px);width:11px;height:11px;border-radius:50%;background:var(--mor);border:2px solid #000}
 .ackapa{display:grid;grid-template-columns:1fr 54px;gap:14px;align-items:center;margin:20px 0 0}.ackapa small{display:block}
 #d-acik{appearance:none;width:54px;height:32px;padding:0;border-radius:16px;background:#3a3644;position:relative;cursor:pointer}#d-acik::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}#d-acik:checked{background:var(--mor)}#d-acik:checked::after{transform:translateX(22px)}
+.no{display:inline-block;width:9px;height:9px;margin-left:7px;border-radius:50%;background:var(--mor);vertical-align:middle}.no[hidden]{display:none}
+.ks .rz{flex:none;min-width:26px;height:26px;padding:0 8px;border-radius:13px;background:var(--mor);font-size:14px;font-weight:600;line-height:26px;text-align:center}.ks .tek small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sohbet #app{padding:0}.sohbet{overflow:hidden}
+#soh{height:100vh;height:100dvh;display:flex;flex-direction:column}#soh header{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid #2c2934}#h-kisi{display:flex;align-items:center;gap:10px;min-height:44px}#h-kisi .yuz{flex:none;width:38px;height:38px;font-size:16px}#h-kisi b{font-weight:600;overflow-wrap:anywhere;text-align:left}
+#h-liste{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;display:flex;flex-direction:column;gap:4px}#h-liste>:first-child{margin-top:auto}
+#h-liste .bilgi2{font-size:13px;text-align:center;padding:8px 14px 14px}#h-liste .gun{font-size:13px;text-align:center;padding:10px}
+.me{align-self:flex-start;max-width:80%;padding:9px 14px;border-radius:18px;background:#2a2732;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}.me.b2{align-self:flex-end;background:#7a2ff0}.me small{display:block;font-size:12px;color:#d6d2e0;margin-top:2px}.me.b2 small{text-align:right;color:#eadcff}
+#h-kapali{padding:16px 20px calc(16px + var(--alt));text-align:center;border-top:1px solid #2c2934}
+#h-form{display:flex;align-items:flex-end;gap:10px;padding:10px 12px calc(10px + var(--alt));border-top:1px solid #2c2934}#h-metin{flex:1;margin:0;border-radius:22px;background:#2a2732;padding:11px 18px;max-height:120px}#h-yolla{height:46px;padding:0 18px;border-radius:23px;background:var(--mor);font-weight:600}#h-yolla:disabled{background:#2a2732;color:#8b8796}
 .sure{position:absolute;z-index:2;left:0;bottom:0;width:100%;height:3px;background:#fff3}.sure i{display:block;width:0;height:100%;background:#fff}
 #a-bos{height:100%;display:grid;place-content:center;text-align:center;padding:24px}
 .iki{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
@@ -181,7 +190,7 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 
 <section id="ev" hidden>
   <div class="bar"><b id="p-marka">Movra</b><button class="l" id="p-geri">‹ Geri</button><button class="l" id="p-cik" data-cik>Çıkış yap</button></div>
-  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><div class="say"><div><b id="p-takip">0</b>Takip</div><div><b id="p-takipci">0</b>Takipçi</div><div><b id="p-begeni">0</b>Beğeni</div></div><div class="iki"><button class="b" id="p-takipet"></button><button class="b s" id="p-duzenle" data-duzenle>Profili düzenle</button><button class="b s" id="p-diger" aria-label="Diğer seçenekler">⋯</button></div></div>
+  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><div class="say"><div><b id="p-takip">0</b>Takip</div><div><b id="p-takipci">0</b>Takipçi</div><div><b id="p-begeni">0</b>Beğeni</div></div><div class="iki"><button class="b" id="p-takipet"></button><button class="b s" id="p-mesaj">Mesaj</button><button class="b s" id="p-duzenle" data-duzenle>Profili düzenle</button><button class="b s" id="p-diger" aria-label="Diğer seçenekler">⋯</button></div></div>
   <div class="sek" role="tablist"><button role="tab" id="s-pay">Paylaşımlar</button><button role="tab" id="s-beg"></button></div>
   <div class="giz" id="p-giz" hidden><span></span><button class="l"></button></div>
   <div class="izg" id="izgara"></div><p class="bos" id="p-bos">Yükleniyor…</p>
@@ -207,8 +216,15 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 </section>
 
 <section id="bil" hidden>
-  <div class="bar"><b>Bildirimler</b></div>
+  <div class="sek" role="tablist"><button role="tab" id="b-bil">Bildirimler<i class="no" hidden></i></button><button role="tab" id="b-mes">Mesajlar<i class="no" hidden></i></button></div>
   <div id="b-liste"></div>
+</section>
+
+<section id="soh" hidden>
+  <header><button class="l" id="h-geri">‹ Geri</button><button id="h-kisi"><span class="yuz"></span><b></b></button></header>
+  <div id="h-liste" role="log" aria-label="Mesajlar"></div>
+  <p id="h-kapali" hidden>Yazışmak için birbirinizi takip etmelisiniz.</p>
+  <form id="h-form"><textarea id="h-metin" rows="1" maxlength="1000" placeholder="Mesaj yaz" aria-label="Mesaj yaz"></textarea><button id="h-yolla" disabled>Gönder</button></form>
 </section>
 <nav hidden>
   <button id="m-ana"><svg viewBox="0 0 24 24"><path d="M12 3 3 10.500V21h6v-6h6v6h6V10.500z"/></svg>Ana sayfa</button>
@@ -241,8 +257,8 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=12"></script>
-<script src="tus.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="supabase.js?v=13"></script>
+<script src="tus.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
