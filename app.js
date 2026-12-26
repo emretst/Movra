@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '14';
+const SURUM = '15';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 if (document.querySelector('meta[name=surum]')?.content !== SURUM && !location.search.includes('s=' + SURUM))
@@ -13,12 +13,12 @@ const GOOGLE_ACIK = true;
 const ADRES = location.origin + location.pathname;
 
 const $ = i => document.getElementById(i);
-const EKRAN = ['bekle', 'giris', 'kayit', 'tamamla', 'unuttum', 'yenisifre', 'akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'sonuc'];
+const EKRAN = ['bekle', 'giris', 'kayit', 'tamamla', 'unuttum', 'yenisifre', 'akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'hsil', 'sonuc'];
 const menu = document.querySelector('nav');
 let simdi = 'bekle', gecmis = [], liste = null; // gecmis: geri tuşunun sırayla yapacağı işler, liste: akışta açılan profil ya da arama videoları
 const git = e => {
   simdi = e; EKRAN.forEach(x => $(x).hidden = x !== e);
-  $('ust').hidden = ['akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh'].includes(e);
+  $('ust').hidden = ['akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'hsil'].includes(e);
   menu.hidden = !['akis', 'ev', 'ara', 'bil'].includes(e);
   document.body.classList.toggle('menu', !menu.hidden); document.body.classList.toggle('akista', e === 'akis'); document.body.classList.toggle('sohbet', e === 'soh');
   if (e !== 'soh') sohKapat();
@@ -44,7 +44,7 @@ const KURAL = {
   sifre: (v, yeni) => !v ? 'Şifreni yaz' : yeni && v.length < 8 ? 'Şifre en az 8 karakter olmalı' : ''
 };
 const alanHata = (i, m) => { i.parentNode.nextElementSibling.textContent = m; i.setAttribute('aria-invalid', !!m); return !m; };
-const bak = i => alanHata(i, KURAL[i.id.split('-')[1]](i.value, i.id[0] !== 'g'));
+const bak = i => alanHata(i, i.id === 'x-ad' ? '' : KURAL[i.id.split('-')[1]](i.value, i.id[0] !== 'g'));
 
 const MESAJ = {
   invalid_credentials: 'E-posta ya da şifre yanlış',
@@ -755,6 +755,20 @@ $('p-mesaj').onclick = async e => {
   e.target.disabled = false;
 };
 
+// Hesap silme
+$('d-sil').onclick = () => { $('x-ad').value = ''; alanHata($('x-ad'), ''); $('hsil').querySelector('.hata').textContent = ''; git('hsil'); };
+$('x-vaz').onclick = () => git('duz');
+// Bir kovadaki kendi dosyalarının hepsini siler
+const dosyalariSil = async kova => {
+  const depo = sb.storage.from(kova);
+  for (let tur = 0; tur < 50; tur++) {
+    const l = await dene(depo.list(ben.id, { limit: 100 }));
+    if (!l.length) return;
+    const silinen = await dene(depo.remove(l.map(x => ben.id + '/' + x.name)));
+    if (!silinen.length) throw new Error('dosya');
+  }
+};
+
 let yenileme = false;
 // Oturum açıkken nereye gidileceğine karar verir
 const oturum = async kisi => {
@@ -836,6 +850,13 @@ const GONDER = {
       throw e;
     } finally { if (yukleme === bu) yukleme = null; }
     birak(); gecmis = []; await akisYukle(true); git('akis');
+  },
+  async hsil() {
+    if (adYap($('x-ad').value).replace(/^@/, '') !== ben.kullanici_adi) return alanHata($('x-ad'), 'Kullanıcı adın bu değil');
+    await dosyalariSil('paylasim'); await dosyalariSil('profil');
+    await dene(sb.rpc('hesabimi_sil'));
+    await sb.auth.signOut({ scope: 'local' });
+    sonuc('Hesabın silindi', 'Movra\'daki bütün bilgilerin kaldırıldı.');
   },
   async tamamla() {
     const { error } = await sb.rpc('uyelik_tamamla', { p_kod: $('o-kod').value.trim(), p_ad: adYap($('o-ad').value) });

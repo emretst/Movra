@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="14">
+<meta name="surum" content="15">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'">
@@ -261,12 +261,22 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
   <button class="b">Kaydet</button>
   <p class="alt"><button type="button" class="l" data-git="ev">Vazgeç</button></p>
   <h1 style="margin-top:28px;font-size:17px">Engellediklerin</h1><div id="d-engel"></div>
+  <h1 style="margin-top:28px;font-size:17px">Hesap</h1><button type="button" class="l" id="d-sil" style="color:#ff8f9d">Hesabımı sil</button>
+</form>
+
+<form id="hsil" novalidate hidden>
+  <h1>Hesabını sil</h1>
+  <p>Profilin, paylaşımların, yorumların, beğenilerin, takiplerin ve mesajların silinir. Mesajların karşındaki kişiden de kaybolur. <b style="color:#fff">Bunu geri alamazsın.</b></p>
+  <label for="x-ad">Onaylamak için kullanıcı adını yaz</label><div class="k"><input id="x-ad" autocomplete="off" autocapitalize="none" maxlength="21"></div><div class="h"></div>
+  <p class="hata" role="alert"></p>
+  <button class="b" style="background:#c62f45">Hesabımı kalıcı olarak sil</button>
+  <p class="alt"><button type="button" class="l" id="x-vaz">Vazgeç</button></p>
 </form>
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=14"></script>
-<script src="tus.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="supabase.js?v=15"></script>
+<script src="tus.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
