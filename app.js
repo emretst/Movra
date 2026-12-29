@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '19';
+const SURUM = '20';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 // Gönderilen profil bağlantısı (?u=isim)
@@ -190,7 +190,7 @@ const payYukle = async () => {
 };
 // Küçük resimler: basılınca liste akışta açılır
 const izgaraCiz = (kutu, l, k) => kutu.replaceChildren(...l.map((p, i) => {
-  const b = el('button', 'iz' + (p.tur === 'video' ? ' vd' : '')); b.setAttribute('aria-label', p.aciklama || 'Paylaşımı aç');
+  const b = el('button', 'iz' + (p.tur === 'video' ? ' vd' : p.ekler?.length ? ' ck' : '')); b.setAttribute('aria-label', p.aciklama || 'Paylaşımı aç');
   if (k[p.kapak]) { const m = new Image(); m.alt = ''; m.loading = 'lazy'; m.src = k[p.kapak]; b.append(m); }
   b.append(el('span', '', '♥ ' + say(p.begeni || 0)));
   b.onclick = () => ilerleGit(() => akisListe(l, i));
@@ -198,7 +198,7 @@ const izgaraCiz = (kutu, l, k) => kutu.replaceChildren(...l.map((p, i) => {
 }));
 const paylasimSil = p => soru('Paylaşım silinsin mi?', 'Bunu geri alamazsın.', [['Sil', async () => {
   await dene(sb.from('paylasimlar').delete().eq('id', p.id));
-  depoP().remove([p.yol, p.kapak].filter(Boolean));
+  depoP().remove([p.yol, p.kapak, ...(p.ekler || [])].filter(Boolean));
   if (liste) liste.splice(liste.indexOf(p), 1);
   akisCikar(p.id); not('Paylaşımın silindi');
   if (liste && !liste.length) geriGit();
@@ -219,10 +219,10 @@ const kapakAl = m => new Promise(ok => {
 });
 const yeniHata = m => { $('yeni').querySelector('.hata').textContent = m; };
 const yeniCiz = () => {
-  $('sec').hidden = !!yeni; $('oniz').hidden = !yeni; $('kpk').hidden = !yeni?.vid || !yeni.hazir; $('n-gonder').disabled = !yeni;
+  $('sec').hidden = !!yeni; $('oniz').hidden = !yeni; $('kpk').hidden = !yeni?.vid || !yeni.hazir; $('n-gonder').disabled = !yeni; $('n-taslak').hidden = !yeni; $('tas').hidden = !!yeni;
   if (!yeni) $('oniz').replaceChildren();
 };
-const birak = () => { if (yeni) URL.revokeObjectURL(yeni.adres); yeni = null; yeniCiz(); };
+const birak = () => { yeni?.adresler.forEach(a => URL.revokeObjectURL(a)); yeni = null; yeniCiz(); };
 const etkCiz = () => $('n-liste').replaceChildren(...etiketler.map((e, i) => {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = '#' + e + ' ×'; b.setAttribute('aria-label', e + ' etiketini kaldır');
   b.onclick = () => { etiketler.splice(i, 1); etkCiz(); }; return b;
@@ -237,21 +237,29 @@ $('n-ekle').onclick = () => { etkEkle(); $('n-etk').focus(); };
 $('n-etk').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); etkEkle(); } };
 $('n-yazi').oninput = () => { $('n-say').textContent = $('n-yazi').value.length + '/150'; };
 let donus = 'akis';
-$('m-ekle').onclick = () => { donus = simdi; birak(); etiketler = []; etkCiz(); $('n-yazi').value = $('n-etk').value = ''; $('n-say').textContent = '0/150'; alanHata($('n-etk'), ''); yeniHata(''); $('cubuk').hidden = true; git('yeni'); };
+$('m-ekle').onclick = () => { donus = simdi; birak(); etiketler = []; etkCiz(); $('n-yazi').value = $('n-etk').value = ''; $('n-say').textContent = '0/150'; alanHata($('n-etk'), ''); yeniHata(''); $('cubuk').hidden = true; taslakAcik = null; taslakCiz(); git('yeni'); };
 $('n-vazgec').onclick = () => { yukleme?.iptal(); birak(); git(donus); };
 $('sec').onclick = () => $('n-dosya').click();
-$('n-dosya').onchange = e => {
-  const d = e.target.files[0]; e.target.value = ''; if (!d) return;
-  const vid = d.type.startsWith('video/'); yeniHata('');
-  if (!vid && !d.type.startsWith('image/')) return yeniHata('Sadece video ya da fotoğraf seçebilirsin');
+$('n-dosya').onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) dosyaSec(l); };
+const dosyaSec = l => {
+  const d = l[0], vid = d.type.startsWith('video/'); yeniHata('');
+  if (l.some(x => !/^(video|image)\//.test(x.type))) return yeniHata('Sadece video ya da fotoğraf seçebilirsin');
+  if (l.length > 1 && l.some(x => x.type.startsWith('video/'))) return yeniHata('Video tek başına paylaşılır. Bir video ya da sadece fotoğraf seç');
+  if (l.length > 10) return yeniHata('En fazla 10 fotoğraf seçebilirsin');
   if (vid && !UZANTI[d.type]) return yeniHata('Bu video türü desteklenmiyor. MP4 ya da MOV dene');
   if (vid && d.size > SINIR) return yeniHata('Bu video ' + Math.ceil(d.size / 1048576) + ' MB, en fazla 50 MB olabilir. Daha kısa bir video seç ya da kırp');
   birak();
-  const bu = yeni = { d, vid, adres: URL.createObjectURL(d) }, m = document.createElement(vid ? 'video' : 'img'), b = document.createElement('button');
-  m.onerror = () => { if (yeni === bu) { birak(); yeniHata('Bu dosya açılamadı, başka bir tane dene'); } };
-  if (vid) { m.muted = m.playsInline = true; m.preload = 'auto'; m.onloadeddata = async () => { m.onloadeddata = null; bu.kapak = await kapakAl(m); if (yeni === bu && isFinite(m.duration) && !yukleme) { bu.hazir = true; $('n-kapak').value = 0; yeniCiz(); } }; }
+  const bu = yeni = { d, vid, dosyalar: l, adresler: l.map(x => URL.createObjectURL(x)) }, b = document.createElement('button');
   b.type = 'button'; b.textContent = 'Değiştir'; b.onclick = () => $('n-dosya').click();
-  m.src = bu.adres; bu.m = m; $('oniz').replaceChildren(m, b); yeniCiz(); if (vid) m.load();
+  bu.ml = bu.adresler.map(a => {
+    const m = document.createElement(vid ? 'video' : 'img');
+    m.onerror = () => { if (yeni === bu) { birak(); yeniHata(l.length > 1 ? 'Fotoğraflardan biri açılamadı, yeniden seç' : 'Bu dosya açılamadı, başka bir tane dene'); } };
+    if (vid) { m.muted = m.playsInline = true; m.preload = 'auto'; m.onloadeddata = async () => { m.onloadeddata = null; bu.kapak = await kapakAl(m); if (yeni === bu && isFinite(m.duration) && !yukleme) { bu.hazir = true; $('n-kapak').value = 0; yeniCiz(); } }; }
+    m.src = a; return m;
+  });
+  bu.m = bu.ml[0]; const cok = l.length > 1; $('oniz').classList.toggle('cok', cok);
+  $('oniz').replaceChildren(...bu.ml.map((m, n) => { if (!cok) return m; const f = el('div', 'ft'); f.append(m, el('b', '', String(n + 1))); return f; }), b);
+  yeniCiz(); if (vid) bu.m.load();
 };
 $('n-kapak').oninput = () => {
   const y = yeni; if (!y?.hazir || yukleme) return; const m = y.m;
@@ -259,15 +267,56 @@ $('n-kapak').oninput = () => {
   m.currentTime = Math.min($('n-kapak').value / 1000 * m.duration, m.duration - .05);
 };
 const ilerle = y => { $('cubuk').hidden = false; $('cubuk').firstElementChild.style.width = y + '%'; $('cubuk').setAttribute('aria-valuenow', y); $('n-gonder').textContent = 'Yükleniyor %' + y; };
+// Taslaklar yalnızca bu cihazda, tarayıcının kendi deposunda durur
+let taslakAcik = null;
+const taslakIs = (tur, is) => new Promise((ok, no) => {
+  const a = indexedDB.open('movra', 1);
+  a.onupgradeneeded = () => a.result.createObjectStore('taslak', { keyPath: 'id' });
+  a.onerror = () => no(a.error);
+  a.onsuccess = () => {
+    const t = a.result.transaction('taslak', tur), q = is(t.objectStore('taslak'));
+    t.oncomplete = () => { a.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { a.result.close(); no(t.error || q.error); };
+  };
+});
+const taslakSil = id => taslakIs('readwrite', d => d.delete(id));
+const taslaklar = async () => (await taslakIs('readonly', d => d.getAll())).filter(x => x.sahip === ben?.id).sort((a, b) => b.zaman - a.zaman);
+const taslakCiz = async () => {
+  const kutu = $('tas'); let l = []; try { l = await taslaklar(); } catch (e) {}
+  kutu.querySelectorAll('img').forEach(m => URL.revokeObjectURL(m.src));
+  kutu.replaceChildren(...l.length ? [el('h2', '', 'Taslaklar (sadece bu cihazda)')] : [], ...l.map(t => {
+    const s = el('div', 'ts'), ac = el('button', 'ac'), sil = el('button', 'l', 'Sil'), m = t.kapak ? new Image() : el('span', 'bk'); ac.type = sil.type = 'button';
+    if (t.kapak) { m.alt = ''; m.src = URL.createObjectURL(new Blob([t.kapak], { type: 'image/jpeg' })); }
+    ac.append(el('span', '', t.yazi || 'Açıklama yok'), el('small', '', (t.dosyalar[0].tur.startsWith('video/') ? 'Video' : t.dosyalar.length + ' fotoğraf') + ' · ' + once(t.zaman)));
+    ac.onclick = () => {
+      dosyaSec(t.dosyalar.map(x => new File([x.veri], x.ad, { type: x.tur }))); if (!yeni) return;
+      taslakAcik = t.id; $('n-yazi').value = t.yazi; $('n-yazi').oninput(); etiketler = [...t.etiketler]; etkCiz();
+    };
+    sil.onclick = () => soru('Taslak silinsin mi?', '', [['Sil', async () => { await taslakSil(t.id); taslakCiz(); }, 1]]);
+    s.append(m, ac, sil); return s;
+  }));
+};
+$('n-taslak').onclick = async e => {
+  const y = yeni; if (!y || yukleme) return; etkEkle(); if ($('n-etk').getAttribute('aria-invalid') === 'true') return;
+  e.target.disabled = true; yeniHata('');
+  try {
+    const l = await taslaklar(); if (l.length >= 5 && !l.some(x => x.id === taslakAcik)) { yeniHata('En fazla 5 taslak saklanır. Önce eskilerden birini sil'); return; }
+    const kapak = y.vid ? y.kapak : await jpeg(y.m, y.m.naturalWidth, y.m.naturalHeight, 320).catch(() => null);
+    const dosyalar = await Promise.all(y.dosyalar.map(async d => ({ ad: d.name, tur: d.type, veri: await d.arrayBuffer() })));
+    const t = { id: taslakAcik || crypto.randomUUID(), sahip: ben.id, zaman: Date.now(), yazi: $('n-yazi').value.trim(), etiketler: [...etiketler], kapak: kapak ? await kapak.arrayBuffer() : null, dosyalar };
+    await taslakIs('readwrite', d => d.put(t));
+    if (yeni !== y) return; not('Taslağa kaydedildi'); birak(); git(donus);
+  } catch (x) { yeniHata('Taslak kaydedilemedi, cihazda yer kalmamış olabilir'); }
+  finally { e.target.disabled = false; }
+};
 // Büyük dosyayı parça parça yükler, bağlantı koparsa kaldığı yerden sürer
-const parcali = async (dosya, yol, tur) => {
+const parcali = async (dosya, yol, tur, sira = 0, adet = 1) => {
   const { session } = await dene(sb.auth.getSession());
   return new Promise((ok, no) => {
     const u = new tus.Upload(dosya, {
       endpoint: PROJE + '/storage/v1/upload/resumable', chunkSize: 6 * 1024 * 1024, retryDelays: [0, 2000, 5000, 10000],
       headers: { authorization: 'Bearer ' + session.access_token, apikey: ANAHTAR }, uploadDataDuringCreation: true, storeFingerprintForResuming: false,
       metadata: { bucketName: 'paylasim', objectName: yol, contentType: tur, cacheControl: '86400' },
-      onProgress: (a, b) => ilerle(Math.floor(a / b * 100)), onSuccess: ok, onError: e => no(e)
+      onProgress: (a, b) => ilerle(Math.floor((sira + a / b) / adet * 100)), onSuccess: ok, onError: e => no(e)
     });
     yukleme.iptal = () => { yukleme.bitti = true; u.abort(true).catch(() => {}); no(new Error('iptal')); };
     if (yukleme.bitti) no(new Error('iptal')); else u.start();
@@ -402,7 +451,11 @@ const yorSatir = y => {
     } catch (x) { e.target.disabled = false; not(cevir(x)); }
   });
   if (y.kisi !== ben.id) dugme('Şikayet et', () => sikayetSor('yorum', y.id));
-  const kad = el('button', 'kad', a.kullanici_adi); kad.onclick = () => ilerleGit(() => profilAc(a, yorResim[a.resim])); o.append(kad, baglantili(y.metin, el('p')), is);
+  if (yorP.sahip === ben.id && !y.ust) dugme(yorP.sabit === y.id ? 'Sabitlemeyi kaldır' : 'Sabitle', async e => {
+    e.target.disabled = true; const p = yorP, yeniS = p.sabit === y.id ? null : y.id;
+    try { await dene(sb.rpc('yorum_sabitle', { p_paylasim: p.id, p_yorum: yeniS })); p.sabit = yeniS; not(yeniS ? 'Yorum en üste sabitlendi' : 'Sabitleme kaldırıldı'); if (yorP === p) { yorCiz(); $('y-liste').scrollTop = 0; } } catch (x) { e.target.disabled = false; not(cevir(x)); }
+  });
+  const kad = el('button', 'kad', a.kullanici_adi); kad.onclick = () => ilerleGit(() => profilAc(a, yorResim[a.resim])); if (yorP.sabit === y.id) o.append(el('span', 'sbt', '📌 Sabitlendi')); o.append(kad, baglantili(y.metin, el('p')), is);
   kb.innerHTML = KALP + '<span></span>'; kb.setAttribute('aria-label', 'Yorumu beğen');
   const yaz = () => { kb.classList.toggle('ok', !!y.begendim); kb.setAttribute('aria-pressed', !!y.begendim); kb.lastChild.textContent = y.begeni ? say(y.begeni) : ''; };
   kb.onclick = () => begeniDegis('yorum_begenileri', 'yorum', y, yaz); yaz();
@@ -410,7 +463,7 @@ const yorSatir = y => {
 };
 const yorCiz = () => {
   $('y-bas').textContent = yorP.yorum ? say(yorP.yorum) + ' yorum' : 'Yorumlar';
-  const ana = yorumlar.filter(y => !y.ust).reverse();
+  const ana = yorumlar.filter(y => !y.ust).reverse(); ana.sort((a, b) => (b.id === yorP.sabit) - (a.id === yorP.sabit));
   if (!ana.length) return $('y-liste').replaceChildren(el('p', 'bos', 'Henüz yorum yok. İlk yorumu sen yaz.'));
   $('y-liste').replaceChildren(...ana.flatMap(y => [y, ...yorumlar.filter(x => x.ust === y.id)]).map(yorSatir));
 };
@@ -477,18 +530,18 @@ const sec = n => {
     if (simdi === 'akis') oynat();
   } else {
     oyn.remove(); oyn.removeAttribute('src'); oyn.load();
-    const m = kutu.querySelector('img.tam'); if (m && !m.src && adres) m.src = adres;
+    const m = kutu.querySelector('img.tam'); if (m && !m.src && adres) m.src = adres; kutu.querySelectorAll('.kr img').forEach(x => { if (x.dataset.src) { x.src = x.dataset.src; x.dataset.src = ''; } });
   }
   clearTimeout(izSaat); if (p.sahip !== ben.id && !izlenen.has(p.id)) izSaat = setTimeout(() => { if (sira[aktif]?.p === p && simdi === 'akis' && !document.hidden) { izlenen.add(p.id); sb.rpc('izledim', { p_paylasim: p.id }).then(() => {}, () => {}); } }, 2000);
   if (n >= sira.length - 3) akisYukle(false);
 };
 const goz = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting && simdi === 'akis') sec(sira.findIndex(s => s.kutu === x.target)); }), { root: akis, threshold: .6 });
 const el = (tur, sinif, yazi) => { const x = document.createElement(tur); if (sinif) x.className = sinif; if (yazi) x.textContent = yazi; return x; };
-const kart = (p, kapak, adres, resim) => {
+const kart = (p, kapak, adres, resim, ekler = []) => {
   const kutu = el('section', 'v'), k = p.profiller;
   const ekleResim = (sinif, src) => { const m = new Image(); m.className = sinif; m.alt = ''; m.onload = () => doldur(m, m.naturalWidth, m.naturalHeight); if (src) m.src = src; kutu.append(m); };
   if (kapak) ekleResim('', kapak);
-  if (p.tur === 'foto') ekleResim('tam', '');
+  if (p.tur === 'foto' && !ekler.length) ekleResim('tam', '');
   const tap = el('button', 'tap'); tap.setAttribute('aria-label', p.tur === 'video' ? 'Durdur veya oynat' : 'Fotoğraf');
   let bek = 0; // bir dokunuş durdurur, iki dokunuş beğenir
   // Basılı tutunca 2x hız
@@ -506,6 +559,13 @@ const kart = (p, kapak, adres, resim) => {
       kutu.append(g); setTimeout(() => g.remove(), 800);
     } else bek = setTimeout(() => { bek = 0; if (p.tur !== 'video' || oyn.parentNode !== kutu) return; if (kutu.classList.toggle('dur')) oyn.pause(); else oynat(); }, 240);
   };
+  // Birden fazla fotoğraf yana kaydırılır
+  if (ekler.length) {
+    const l = [adres, ...ekler], kr = el('div', 'kr'), nk = el('div', 'nk'), kac = el('span', 'kac'), oklar = [['g', '‹', 'Önceki', -1], ['i', '›', 'Sonraki', 1]].map(([s, y, a, d]) => { const b = el('button', 'yn ' + s, y); b.setAttribute('aria-label', a + ' fotoğraf'); b.onclick = () => kr.scrollBy({ left: d * kr.clientWidth, behavior: 'smooth' }); return b; });
+    l.forEach((a, n) => { const s = el('div'), m = new Image(); m.alt = 'Fotoğraf ' + (n + 1); m.draggable = false; m.dataset.src = a || ''; m.onload = () => doldur(m, m.naturalWidth, m.naturalHeight); if (!n && kapak) m.src = kapak; s.append(m); kr.append(s); nk.append(el('i')); });
+    const yazN = () => { const n = Math.round(kr.scrollLeft / (kr.clientWidth || 1)); kac.textContent = n + 1 + '/' + l.length; [...nk.children].forEach((i, x) => i.classList.toggle('ok', x === n)); oklar[0].hidden = !n; oklar[1].hidden = n === l.length - 1; };
+    kr.onscroll = yazN; kr.onclick = tap.onclick; yazN(); kutu.classList.add('cok'); kutu.append(kr, nk, kac, ...oklar); tap.hidden = true;
+  }
   const bilgi = el('div', 'bilgi'), ad = el('button', '', '@' + k.kullanici_adi), ust2 = el('div', 'ust2'), yazi = el('p', p.aciklama ? 'kis' : ''); baglantili(p.aciklama, yazi);
   const izl = el('small', '', once(p.olusturma) + (p.izlenme ? ' · ' + say(p.izlenme) + ' izlenme' : '')); ust2.append(ad, izl); bilgi.append(ust2, yazi); yazi.onclick = e => { if (!e.target.closest('.bag')) yazi.classList.toggle('kis'); }; // uzun açıklama dokununca açılır
   if (p.etiketler.length) { const e = el('div', 'e'); p.etiketler.forEach(t => { const b = el('button', '', '#' + t); b.onclick = () => ilerleGit(() => araAc('#' + t)); e.append(b); }); bilgi.append(e); }
@@ -555,12 +615,12 @@ const imzala = async (kova, yollar) => {
 const akisEkle = async (l, no) => {
   const [b, a, r] = await Promise.all([
     begendiklerim('begeniler', 'paylasim', l.map(p => p.id)),
-    imzala('paylasim', l.flatMap(p => [p.yol, p.kapak]).filter(Boolean)),
+    imzala('paylasim', l.flatMap(p => [p.yol, p.kapak, ...(p.ekler || [])]).filter(Boolean)),
     imzala('profil', [...new Set(l.map(p => p.profiller.resim).filter(Boolean))])
   ]);
   if (no !== akisNo) return false;
   akisYazi('');
-  for (const p of l) { p.begendim = b.has(p.id); const s = kart(p, a[p.kapak], a[p.yol], r[p.profiller.resim]); sira.push(s); akis.append(s.kutu); goz.observe(s.kutu); }
+  for (const p of l) { p.begendim = b.has(p.id); const s = kart(p, a[p.kapak], a[p.yol], r[p.profiller.resim], (p.ekler || []).map(x => a[x]).filter(Boolean)); sira.push(s); akis.append(s.kutu); goz.observe(s.kutu); }
   sesYaz(); return true;
 };
 // Keşfet herkesin, Takip yalnızca takip ettiklerinin paylaşımlarını gösterir
@@ -891,6 +951,7 @@ addEventListener('keydown', e => {
   if (simdi !== 'akis' || !$('yor').hidden || !$('gon').hidden || !$('soru').hidden || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
   const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (d) { e.preventDefault(); sira[aktif + d]?.kutu.scrollIntoView({ behavior: 'smooth' }); }
+  else if (/^Arrow(Left|Right)$/.test(e.key)) sira[aktif]?.kutu.querySelector(e.key === 'ArrowLeft' ? '.yn.g:not([hidden])' : '.yn.i:not([hidden])')?.click();
   else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); sira[aktif]?.kutu.querySelector('.tap').click(); }
 });
 
@@ -974,8 +1035,9 @@ const GONDER = {
     const ana = !liste; geriGit(); if (ana) akisYukle(true);
   },
   async yeni() {
-    etkEkle(); if ($('n-etk').getAttribute('aria-invalid') === 'true') return;
-    const y = yeni, kok = ben.id + '/' + crypto.randomUUID(), bu = yukleme = { bitti: false }, konan = [];
+    const tid = taslakAcik; etkEkle(); if ($('n-etk').getAttribute('aria-invalid') === 'true') return;
+    const y = yeni, kok = ben.id + '/' + crypto.randomUUID(), bu = yukleme = { bitti: false }, konan = [], ekler = [], adet = y.ml.length;
+    $('n-taslak').hidden = true;
     bu.iptal = () => { bu.bitti = true; };
     const kontrol = () => { if (bu.bitti) throw new Error('iptal'); };
     $('oniz').lastElementChild.disabled = true;
@@ -987,13 +1049,18 @@ const GONDER = {
       }
       kontrol(); ilerle(0);
       const yol = kok + '.' + (UZANTI[tur] || 'jpg'), kyol = kapak ? kok + '-kapak.jpg' : null;
-      konan.push(yol); await parcali(dosya, yol, tur); kontrol();
+      konan.push(yol); await parcali(dosya, yol, tur, 0, adet); kontrol();
+      for (let n = 1; n < adet; n++) {
+        const m = y.ml[n], e = kok + '-' + (n + 1) + '.jpg', b = await jpeg(m, m.naturalWidth, m.naturalHeight, 1920); kontrol();
+        konan.push(e); await parcali(b, e, 'image/jpeg', n, adet); ekler.push(e); kontrol();
+      }
       if (kapak) { konan.push(kyol); await dene(depoP().upload(kyol, kapak, { contentType: 'image/jpeg', cacheControl: '86400' })); kontrol(); }
-      await dene(sb.from('paylasimlar').insert({ tur: y.vid ? 'video' : 'foto', yol, kapak: kyol, aciklama: $('n-yazi').value.trim(), etiketler }));
+      await dene(sb.from('paylasimlar').insert({ tur: y.vid ? 'video' : 'foto', yol, kapak: kyol, aciklama: $('n-yazi').value.trim(), etiketler, ...(ekler.length ? { ekler } : {}) }));
+      if (tid) taslakSil(tid).catch(() => {});
     } catch (e) {
       if (konan.length) depoP().remove(konan);
       if (bu.bitti) return;
-      $('cubuk').hidden = true; $('oniz').lastElementChild.disabled = false;
+      $('cubuk').hidden = true; $('oniz').lastElementChild.disabled = false; $('n-taslak').hidden = !yeni;
       throw e;
     } finally { if (yukleme === bu) yukleme = null; }
     birak(); gecmis = []; akisSek('k'); await akisYukle(true); git('akis');
@@ -1001,6 +1068,7 @@ const GONDER = {
   async hsil() {
     if (adYap($('x-ad').value).replace(/^@/, '') !== ben.kullanici_adi) return alanHata($('x-ad'), 'Kullanıcı adın bu değil');
     await dosyalariSil('paylasim'); await dosyalariSil('profil');
+    await taslaklar().then(l => Promise.all(l.map(t => taslakSil(t.id)))).catch(() => {});
     await dene(sb.rpc('hesabimi_sil')); await telKapat().catch(() => {});
     await sb.auth.signOut({ scope: 'local' });
     sonuc('Hesabın silindi', 'Movra\'daki bütün bilgilerin kaldırıldı.');

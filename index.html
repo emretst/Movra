@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="19">
+<meta name="surum" content="20">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
@@ -153,6 +153,17 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 .v .hz{position:absolute;z-index:3;top:calc(64px + var(--ust));left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:18px;background:#000a;font-weight:600;font-size:14px;opacity:0;transition:.15s;pointer-events:none}.hiz .hz{opacity:1}.tap{-webkit-touch-callout:none;touch-action:pan-y}
 input[type=range]{appearance:none;height:44px;padding:0;background:none;border-radius:0;margin:0}input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#3a3644}input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--mor);border:3px solid #fff}input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#3a3644}input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--mor);border:3px solid #fff}
 #tlist,#pduz{animation:bel .18s}
+/* Çok fotoğraflı paylaşım */
+.kr{position:absolute;inset:0;z-index:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.kr::-webkit-scrollbar{display:none}
+.kr div{position:relative;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;background:#0d0b11}.kr img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-touch-callout:none}.kr img.dolu{object-fit:cover}
+.nk{position:absolute;z-index:2;left:0;right:0;bottom:7px;display:flex;justify-content:center;gap:6px;pointer-events:none}.nk i{width:6px;height:6px;border-radius:50%;background:#fff6}.nk i.ok{background:#fff}
+.kac{position:absolute;z-index:2;right:14px;top:calc(64px + var(--ust));padding:4px 12px;border-radius:14px;background:#000a;font-size:14px;font-weight:600;pointer-events:none}
+.yn{display:none;position:absolute;z-index:2;top:42%;width:44px;height:44px;border-radius:50%;background:#000a;font-size:24px;line-height:1}.yn.g{left:12px}.yn.i{right:12px}@media(hover:hover){.yn{display:block}.yn[hidden]{display:none}}
+.iz.ck::after{content:"";position:absolute;right:10px;top:8px;width:11px;height:11px;border-radius:3px;background:#fff;box-shadow:-4px 4px 0 -1px #fffa;filter:drop-shadow(0 0 2px #000)}
+#oniz.cok{display:flex;gap:8px;overflow-x:auto;background:none;border-radius:0;scrollbar-width:none}#oniz.cok .ft{position:relative;flex:0 0 190px;border-radius:18px;overflow:hidden;background:#17151c}#oniz.cok .ft b{position:absolute;left:10px;bottom:10px;padding:2px 10px;border-radius:12px;background:#000c;font-size:14px}#oniz.cok>button{position:sticky;flex:none;top:10px;align-self:flex-start;margin-left:-118px}
+#tas:empty{display:none}#tas{margin-top:14px}#tas h2{margin:0 0 6px;font-size:14px;color:var(--soft);font-weight:600}.ts{display:flex;align-items:center;gap:12px;padding:6px 0}.ts img,.ts .bk{flex:none;width:44px;height:58px;border-radius:10px;object-fit:cover;background:#211e28}.ts .ac{flex:1;min-width:0;min-height:58px;text-align:left}.ts .ac span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ts small{color:var(--soft)}
+#n-taslak{margin-right:24px}
+.sbt{display:block;font-size:13px;font-weight:600;color:#c9a6ff}
 /* iPhone ana ekran uygulamasında saatin altındaki şerit bulanık çizilir, içerik onun altından başlar */
 :root{--ust:0px}:root.iosapp{--ust:26px}
 #ev,#bil,#ayar,#tlist{padding-top:var(--ust)}#duz,#yeni,#hsil,#pduz{padding-top:calc(14px + var(--ust))}.kutu{padding-top:calc(12px + var(--ust))}#soh header{padding-top:calc(8px + var(--ust))}#a-sek{top:calc(6px + var(--ust))}#a-geri{top:calc(10px + var(--ust))}.v::before{height:calc(110px + var(--ust))}
@@ -225,8 +236,9 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
 
 <form id="yeni" novalidate hidden>
   <h1>Yeni paylaşım</h1>
-  <input type="file" id="n-dosya" accept="video/mp4,video/quicktime,video/webm,video/*,image/*" hidden>
-  <button type="button" id="sec"><span>+</span><b>Video ya da fotoğraf seç</b><small>En fazla 50 MB</small></button>
+  <input type="file" id="n-dosya" accept="video/mp4,video/quicktime,video/webm,video/*,image/*" multiple hidden>
+  <div id="tas"></div>
+  <button type="button" id="sec"><span>+</span><b>Video ya da fotoğraf seç</b><small>Bir video ya da en fazla 10 fotoğraf</small></button>
   <div id="oniz" hidden></div>
   <div id="kpk" hidden><label for="n-kapak">Kapak karesi <small>kaydırarak seç</small></label><input type="range" id="n-kapak" min="0" max="1000" value="0"></div>
   <label for="n-yazi">Açıklama <small id="n-say">0/150</small></label><textarea id="n-yazi" rows="2" maxlength="150"></textarea>
@@ -235,7 +247,7 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
   <div id="cubuk" role="progressbar" aria-label="Yükleme" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
   <p class="hata" role="alert"></p>
   <button class="b" id="n-gonder" disabled>Paylaş</button>
-  <p class="alt"><button type="button" class="l" id="n-vazgec">Vazgeç</button></p>
+  <p class="alt"><button type="button" class="l" id="n-taslak" hidden>Taslağa kaydet</button> <button type="button" class="l" id="n-vazgec">Vazgeç</button></p>
 </form>
 
 <section id="ara" hidden>
@@ -308,7 +320,7 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
   <div class="kart"><h2>Telefon bildirimleri</h2><div class="eng"><span id="d-tel"></span><button type="button" class="l" id="d-telac"></button></div></div>
   <div class="kart"><h2>Engellediklerin</h2><div id="d-engel"></div></div>
   <div class="kart"><h2>Hesap</h2><button class="sat" data-duzenle>Profili düzenle</button><button class="sat" id="p-cik" data-cik>Çıkış yap</button><button class="sat kir" id="d-sil">Hesabımı sil</button></div>
-  <p class="bos" style="padding-top:20px;font-size:14px">Movra kapalı test, sürüm 19</p>
+  <p class="bos" style="padding-top:20px;font-size:14px">Movra kapalı test, sürüm 20</p>
 </section>
 
 <form id="hsil" novalidate hidden>
@@ -322,8 +334,8 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=19"></script>
-<script src="tus.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="supabase.js?v=20"></script>
+<script src="tus.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
