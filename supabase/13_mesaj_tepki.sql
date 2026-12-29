@@ -1,4 +1,4 @@
--- Movra 13: mesajlara tepki ve yeni telefon bildirimleri
+-- Movra 13: mesajlara tepki
 alter table public.mesajlar
   add column tepki_g text check (tepki_g in ('❤️', '😂', '😮', '😢', '👍', '🔥')),
   add column tepki_a text check (tepki_a in ('❤️', '😂', '😮', '😢', '👍', '🔥'));
@@ -16,8 +16,5 @@ begin
 end $$;
 revoke all on function public.mesaj_tepki from public, anon, authenticated;
 grant execute on function public.mesaj_tepki to authenticated;
-
--- Takip isteği, isteğin kabulü ve @isim artık telefona da gider
-create or replace trigger telefona after insert on public.bildirimler for each row execute function private.telefona();
 
 select 'Tepkiler hazır' as sonuc;
