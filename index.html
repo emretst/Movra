@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="20">
+<meta name="surum" content="21">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
@@ -101,7 +101,7 @@ nav span{width:54px;height:36px;border-radius:12px;background:var(--mor);color:#
 .ks .mini{flex:none;width:44px;height:58px;border-radius:8px;overflow:hidden;background:#211e28}.mini img{width:100%;height:100%;object-fit:cover;display:block}
 #nokta{position:absolute;top:9px;left:calc(50% + 7px);width:11px;height:11px;border-radius:50%;background:var(--mor);border:2px solid #000}
 .ackapa{display:grid;grid-template-columns:1fr 54px;gap:14px;align-items:center;margin:20px 0 0}.ackapa small{display:block}
-#d-acik{appearance:none;width:54px;height:32px;padding:0;border-radius:16px;background:#3a3644;position:relative;cursor:pointer}#d-acik::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}#d-acik:checked{background:var(--mor)}#d-acik:checked::after{transform:translateX(22px)}
+.ackapa input{-webkit-appearance:none;appearance:none;width:54px;height:32px;margin:0;padding:0;border-radius:16px;background:#3a3644;position:relative;cursor:pointer}.ackapa input::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}.ackapa input:checked{background:var(--mor)}.ackapa input:checked::after{transform:translateX(22px)}
 .no{display:inline-block;width:9px;height:9px;margin-left:7px;border-radius:50%;background:var(--mor);vertical-align:middle}.no[hidden]{display:none}
 .ks .rz{flex:none;min-width:26px;height:26px;padding:0 8px;border-radius:13px;background:var(--mor);font-size:14px;font-weight:600;line-height:26px;text-align:center}.ks .tek small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sohbet #app{padding:0}.sohbet{overflow:hidden}
@@ -164,6 +164,7 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
 #tas:empty{display:none}#tas{margin-top:14px}#tas h2{margin:0 0 6px;font-size:14px;color:var(--soft);font-weight:600}.ts{display:flex;align-items:center;gap:12px;padding:6px 0}.ts img,.ts .bk{flex:none;width:44px;height:58px;border-radius:10px;object-fit:cover;background:#211e28}.ts .ac{flex:1;min-width:0;min-height:58px;text-align:left}.ts .ac span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ts small{color:var(--soft)}
 #n-taslak{margin-right:24px}
 .sbt{display:block;font-size:13px;font-weight:600;color:#c9a6ff}
+#ayar .ackapa{margin:0;padding:6px 0}#y-kapali{padding:16px}#y-form[hidden]{display:none}.iki{flex:none;display:flex;gap:8px;align-items:center}.iki .ku{padding:0 14px}
 /* iPhone ana ekran uygulamasında saatin altındaki şerit bulanık çizilir, içerik onun altından başlar */
 :root{--ust:0px}:root.iosapp{--ust:26px}
 #ev,#bil,#ayar,#tlist{padding-top:var(--ust)}#duz,#yeni,#hsil,#pduz{padding-top:calc(14px + var(--ust))}.kutu{padding-top:calc(12px + var(--ust))}#soh header{padding-top:calc(8px + var(--ust))}#a-sek{top:calc(6px + var(--ust))}#a-geri{top:calc(10px + var(--ust))}.v::before{height:calc(110px + var(--ust))}
@@ -279,7 +280,7 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
   <header><h1 id="y-bas">Yorumlar</h1><button id="y-kapat" aria-label="Yorumları kapat">×</button></header>
   <div id="y-liste"></div>
   <div id="y-kime" hidden><span></span><button id="y-vaz" aria-label="Yanıtlamaktan vazgeç">×</button></div>
-  <form id="y-form"><input id="y-metin" maxlength="150" autocomplete="off" placeholder="Yorum yaz" aria-label="Yorum yaz"><button id="y-yolla" disabled>Gönder</button></form>
+  <p id="y-kapali" class="bos" hidden>Bu paylaşımda yorumlar kapalı.</p><form id="y-form"><input id="y-metin" maxlength="150" autocomplete="off" placeholder="Yorum yaz" aria-label="Yorum yaz"><button id="y-yolla" disabled>Gönder</button></form>
 </section>
 <div class="perde" id="g-perde" hidden></div>
 <section id="gon" role="dialog" aria-labelledby="g-bas" hidden>
@@ -318,9 +319,10 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
 <section id="ayar" hidden>
   <div class="bar"><button class="l" data-git="ev">‹ Geri</button><b>Ayarlar</b><span></span></div>
   <div class="kart"><h2>Telefon bildirimleri</h2><div class="eng"><span id="d-tel"></span><button type="button" class="l" id="d-telac"></button></div></div>
+  <div class="kart"><h2>Gizlilik</h2><label class="ackapa" for="d-gizli"><span>Gizli hesap<small>Paylaşımlarını sadece onayladığın takipçiler görür</small></span><input type="checkbox" id="d-gizli"></label></div>
   <div class="kart"><h2>Engellediklerin</h2><div id="d-engel"></div></div>
   <div class="kart"><h2>Hesap</h2><button class="sat" data-duzenle>Profili düzenle</button><button class="sat" id="p-cik" data-cik>Çıkış yap</button><button class="sat kir" id="d-sil">Hesabımı sil</button></div>
-  <p class="bos" style="padding-top:20px;font-size:14px">Movra kapalı test, sürüm 20</p>
+  <p class="bos" style="padding-top:20px;font-size:14px">Movra kapalı test, sürüm 21</p>
 </section>
 
 <form id="hsil" novalidate hidden>
@@ -334,8 +336,8 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=20"></script>
-<script src="tus.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="supabase.js?v=21"></script>
+<script src="tus.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
