@@ -15,6 +15,9 @@ const YAZI: Record<string, string> = {
   yorum: "paylaşımına yorum yaptı",
   yanit: "yorumuna yanıt verdi",
   yorum_begeni: "yorumunu beğendi",
+  bahset: "senden bahsetti",
+  istek: "seni takip etmek istiyor",
+  kabul: "takip isteğini kabul etti",
 };
 const cevap = (veri: unknown, durum = 200) =>
   new Response(JSON.stringify(veri), { status: durum, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -50,7 +53,7 @@ Deno.serve(async (istek) => {
     const mesaj = b.tur === "mesaj";
     const veri = JSON.stringify({
       baslik: "Movra",
-      yazi: "@" + b.ad + " " + (mesaj ? "sana mesaj gönderdi" : YAZI[b.tur]),
+      yazi: "@" + b.ad + " " + (mesaj ? "sana mesaj gönderdi" : YAZI[b.tur] ?? "sana bir bildirim gönderdi"),
       ac: mesaj ? "m" : "b",
       etiket: b.tur + "-" + b.kimden,
     });
