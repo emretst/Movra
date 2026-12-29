@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="18">
+<meta name="surum" content="19">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
@@ -88,7 +88,7 @@ nav span{width:54px;height:36px;border-radius:12px;background:var(--mor);color:#
 #a-geri{position:absolute;z-index:4;left:12px;top:10px;min-height:44px;padding:0 14px;border-radius:22px;background:#0009;font-weight:600}
 #akisk{position:relative}
 .bilgi .e{display:flex;flex-wrap:wrap;gap:0 12px;margin-bottom:-10px}.bilgi .e button{font-size:16px;font-weight:500;color:#d3b5ff;overflow-wrap:anywhere}
-.say{display:flex;margin:16px 0 0}.say div{padding:0 18px;font-size:14px;color:var(--soft)}.say div+div{border-left:1px solid #2c2934}.say b{display:block;font-size:20px;font-weight:600;color:#fff}
+.say{display:flex;margin:16px 0 0}.say :is(div,button){text-align:center;padding:0 18px;font-size:14px;color:var(--soft)}.say :is(div,button)+:is(div,button){border-left:1px solid #2c2934}.say b{display:block;font-size:20px;font-weight:600;color:#fff}
 .sek{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-bottom:1px solid #2c2934}.sek button{min-height:48px;font-weight:500;color:#a5a1b0;border-bottom:3px solid transparent}.sek [aria-selected=true]{color:#fff;border-color:var(--mor)}
 .giz{display:flex;align-items:center;justify-content:space-between;padding:4px 16px;font-size:14px;color:var(--soft)}
 .iz span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;font-size:13px;font-weight:600;text-align:left;background:linear-gradient(transparent,#000b)}
@@ -139,7 +139,7 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 .yuk .tap::before{content:"";position:absolute;left:50%;top:46%;width:44px;height:44px;margin:-22px;border-radius:50%;border:4px solid #fff4;border-top-color:#fff;opacity:0;animation:don .8s linear infinite,gel .2s .5s forwards}
 .sure{height:22px;background:none;touch-action:none;cursor:pointer}.sure::before{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#fff4}.sure i{position:absolute;left:0;bottom:0;height:3px}.sure.tut::before,.sure.tut i{height:8px}
 #p-ayar{width:44px;height:44px;margin-right:-8px;display:grid;place-items:center}#p-ayar svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
-#ayar .bar{display:grid;grid-template-columns:80px 1fr 80px}#ayar .bar b{font-size:18px;text-align:center;letter-spacing:0}#ayar .bar .l{text-align:left}
+#ayar .bar,#tlist .bar{display:grid;grid-template-columns:80px 1fr 80px}#ayar .bar b,#tlist .bar b{font-size:18px;text-align:center;letter-spacing:0}#ayar .bar .l,#tlist .bar .l{text-align:left}
 .kart{margin:10px 16px 0;padding:14px 16px;border-radius:18px;background:#17151c}.kart h2{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--soft)}.sat{display:block;width:100%;min-height:48px;text-align:left;font-weight:500}.sat+.sat{border-top:1px solid #2c2934}.kir{color:#ff8f9d}
 #soru .b{background:#322e3c}#soru .b.ana{background:var(--mor)}#soru .b.kir{background:#c62f45;color:#fff}#soru .b.bos2{background:none;color:var(--soft);margin-top:4px}
 .y .kad{min-height:24px;font-size:14px;font-weight:600;color:var(--soft);text-align:left}
@@ -148,9 +148,14 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 #yor,#gon{animation:cik .22s ease-out}.perde,#soru,#not,#ev,#ara,#bil,#ayar,#duz,#yeni,#hsil{animation:bel .18s}#soru>div{animation:buy .18s ease-out}
 @media(min-width:700px){body{background:#0b0a0e}#app{background:#000}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}.yuk .tap::before{animation-duration:2s,.01s!important}}
+#a-sek[hidden]{display:none}.sek button{padding:0 4px;overflow-wrap:anywhere}
+.bag,.bilgi .bag{display:inline;min-height:0;font-size:inherit;font-weight:600;color:#c9a6ff;text-align:left;pointer-events:auto}
+.v .hz{position:absolute;z-index:3;top:calc(64px + var(--ust));left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:18px;background:#000a;font-weight:600;font-size:14px;opacity:0;transition:.15s;pointer-events:none}.hiz .hz{opacity:1}.tap{-webkit-touch-callout:none;touch-action:pan-y}
+input[type=range]{appearance:none;height:44px;padding:0;background:none;border-radius:0;margin:0}input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#3a3644}input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--mor);border:3px solid #fff}input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#3a3644}input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--mor);border:3px solid #fff}
+#tlist,#pduz{animation:bel .18s}
 /* iPhone ana ekran uygulamasında saatin altındaki şerit bulanık çizilir, içerik onun altından başlar */
 :root{--ust:0px}:root.iosapp{--ust:26px}
-#ev,#bil,#ayar{padding-top:var(--ust)}#duz,#yeni,#hsil{padding-top:calc(14px + var(--ust))}.kutu{padding-top:calc(12px + var(--ust))}#soh header{padding-top:calc(8px + var(--ust))}#a-sek{top:calc(6px + var(--ust))}#a-geri{top:calc(10px + var(--ust))}.v::before{height:calc(110px + var(--ust))}
+#ev,#bil,#ayar,#tlist{padding-top:var(--ust)}#duz,#yeni,#hsil,#pduz{padding-top:calc(14px + var(--ust))}.kutu{padding-top:calc(12px + var(--ust))}#soh header{padding-top:calc(8px + var(--ust))}#a-sek{top:calc(6px + var(--ust))}#a-geri{top:calc(10px + var(--ust))}.v::before{height:calc(110px + var(--ust))}
 </style>
 </head>
 <body>
@@ -212,8 +217,8 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 
 <section id="ev" hidden>
   <div class="bar"><b id="p-marka">Movra</b><button class="l" id="p-geri">‹ Geri</button><button id="p-ayar" aria-label="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h9M19 6.500h1M4 12h1M11 12h9M4 17.500h7M17 17.500h3"/><circle cx="16" cy="6.500" r="2.500"/><circle cx="8" cy="12" r="2.500"/><circle cx="14" cy="17.500" r="2.500"/></svg></button></div>
-  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><div class="say"><div><b id="p-takip">0</b>Takip</div><div><b id="p-takipci">0</b>Takipçi</div><div><b id="p-begeni">0</b>Beğeni</div></div><div class="iki"><button class="b" id="p-takipet"></button><button class="b s" id="p-mesaj">Mesaj</button><button class="b s" id="p-duzenle" data-duzenle>Profili düzenle</button><button class="b s" id="p-diger" aria-label="Diğer seçenekler">⋯</button></div></div>
-  <div class="sek" role="tablist"><button role="tab" id="s-pay">Paylaşımlar</button><button role="tab" id="s-beg"></button></div>
+  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><div class="say"><button id="p-tkp"><b id="p-takip">0</b>Takip</button><button id="p-tkc"><b id="p-takipci">0</b>Takipçi</button><div><b id="p-begeni">0</b>Beğeni</div></div><div class="iki"><button class="b" id="p-takipet"></button><button class="b s" id="p-mesaj">Mesaj</button><button class="b s" id="p-duzenle" data-duzenle>Profili düzenle</button><button class="b s" id="p-paylas">Paylaş</button><button class="b s" id="p-diger" aria-label="Diğer seçenekler">⋯</button></div></div>
+  <div class="sek" role="tablist"><button role="tab" id="s-pay">Paylaşımlar</button><button role="tab" id="s-beg"></button><button role="tab" id="s-kay">Kaydedilenler</button></div>
   <div class="giz" id="p-giz" hidden><span></span><button class="l"></button></div>
   <div class="izg" id="izgara"></div><p class="bos" id="p-bos">Yükleniyor…</p>
 </section>
@@ -223,6 +228,7 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
   <input type="file" id="n-dosya" accept="video/mp4,video/quicktime,video/webm,video/*,image/*" hidden>
   <button type="button" id="sec"><span>+</span><b>Video ya da fotoğraf seç</b><small>En fazla 50 MB</small></button>
   <div id="oniz" hidden></div>
+  <div id="kpk" hidden><label for="n-kapak">Kapak karesi <small>kaydırarak seç</small></label><input type="range" id="n-kapak" min="0" max="1000" value="0"></div>
   <label for="n-yazi">Açıklama <small id="n-say">0/150</small></label><textarea id="n-yazi" rows="2" maxlength="150"></textarea>
   <label for="n-etk">Etiketler <small>en fazla 5</small></label><div class="eg"><input id="n-etk" maxlength="25" autocomplete="off" autocapitalize="none" placeholder="Örneğin gezi"><button type="button" id="n-ekle">Ekle</button></div><div class="h"></div>
   <div id="n-liste"></div>
@@ -283,12 +289,26 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
   <p class="alt"><button type="button" class="l" data-git="ev">Vazgeç</button></p>
 </form>
 
+<section id="tlist" hidden>
+  <div class="bar"><button class="l" id="t-geri">‹ Geri</button><b id="t-bas"></b><span></span></div>
+  <div id="t-liste"></div>
+</section>
+
+<form id="pduz" novalidate hidden>
+  <h1>Paylaşımı düzenle</h1>
+  <label for="w-yazi">Açıklama <small id="w-say"></small></label><textarea id="w-yazi" rows="3" maxlength="150"></textarea>
+  <label for="w-etk">Etiketler <small>boşlukla ayır, en fazla 5</small></label><div class="k"><input id="w-etk" autocomplete="off" autocapitalize="none" maxlength="140"></div><div class="h"></div>
+  <p class="hata" role="alert"></p>
+  <button class="b">Kaydet</button>
+  <p class="alt"><button type="button" class="l" id="w-vaz">Vazgeç</button></p>
+</form>
+
 <section id="ayar" hidden>
   <div class="bar"><button class="l" data-git="ev">‹ Geri</button><b>Ayarlar</b><span></span></div>
   <div class="kart"><h2>Telefon bildirimleri</h2><div class="eng"><span id="d-tel"></span><button type="button" class="l" id="d-telac"></button></div></div>
   <div class="kart"><h2>Engellediklerin</h2><div id="d-engel"></div></div>
   <div class="kart"><h2>Hesap</h2><button class="sat" data-duzenle>Profili düzenle</button><button class="sat" id="p-cik" data-cik>Çıkış yap</button><button class="sat kir" id="d-sil">Hesabımı sil</button></div>
-  <p class="bos" style="padding-top:20px;font-size:14px">Movra kapalı test, sürüm 18</p>
+  <p class="bos" style="padding-top:20px;font-size:14px">Movra kapalı test, sürüm 19</p>
 </section>
 
 <form id="hsil" novalidate hidden>
@@ -302,8 +322,8 @@ textarea{display:block;width:100%;margin-top:6px;border:0;border-radius:14px;bac
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=18"></script>
-<script src="tus.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="supabase.js?v=19"></script>
+<script src="tus.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>
