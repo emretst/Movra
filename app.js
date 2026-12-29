@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '17';
+const SURUM = '18';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 // Telefon bildirimine basınca gelen ekran: b bildirimler, m mesajlar
@@ -15,6 +15,7 @@ const GOOGLE_ACIK = true;
 const ADRES = location.origin + location.pathname;
 
 const $ = i => document.getElementById(i);
+if (navigator.standalone === true) document.documentElement.classList.add('iosapp');
 const EKRAN = ['bekle', 'giris', 'kayit', 'tamamla', 'unuttum', 'yenisifre', 'akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'ayar', 'hsil', 'sonuc'];
 const menu = document.querySelector('nav');
 let simdi = 'bekle', gecmis = [], liste = null; // gecmis: geri tuşunun sırayla yapacağı işler, liste: akışta açılan profil ya da arama videoları
@@ -287,7 +288,7 @@ const sikayetSor = (tur, hedef) => soru('Neden şikayet ediyorsun?', '', SEBEP.m
   if (error && error.code !== '23505') throw error;
   not(error ? 'Bunu zaten şikayet etmiştin' : 'Şikayetin kaydedildi');
 }]));
-const engelSor = k => soru('@' + k.kullanici_adi + ' engellensin mi?', 'Birbirinizin paylaşımlarını ve yorumlarını görmezsiniz. Engeli ayarlardan kaldırabilirsin.', [['Engelle', async () => {
+const engelSor = k => soru('@' + k.kullanici_adi + ' engellensin mi?', 'Birbirinizi göremez ve mesajlaşamazsınız. Birbirinizin paylaşımlarındaki beğeni ve yorumlar kalıcı olarak silinir. Engeli sonradan ayarlardan kaldırabilirsin.', [['Engelle', async () => {
   const { error } = await sb.from('engeller').insert({ engellenen: k.id });
   if (error && error.code !== '23505') throw error;
   takipte.delete(k.id); not('@' + k.kullanici_adi + ' engellendi'); gecmis = []; akisYukle(true); git('akis');
