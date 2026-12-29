@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '22';
+const SURUM = '23';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 // Gönderilen profil bağlantısı (?u=isim)
@@ -85,7 +85,7 @@ const resimAl = async yol => (await dene(sb.storage.from('profil').createSignedU
 const evCiz = () => {
   const o = kim === ben;
   yuzCiz($('p-yuz'), o ? benResim : kimResim, kim.kullanici_adi);
-  $('p-ad').textContent = '@' + kim.kullanici_adi + (kim.gizli ? ' 🔒' : '');
+  hikHalka(); $('p-ad').textContent = '@' + kim.kullanici_adi + (kim.gizli ? ' 🔒' : '');
   $('p-tanit').textContent = kim.tanitim || (o ? 'Henüz tanıtım yazısı eklemedin' : '');
   $('p-geri').hidden = !gecmis.length; $('p-marka').hidden = !!gecmis.length;
   $('p-ayar').hidden = $('p-duzenle').hidden = $('p-paylas').hidden = $('s-kay').hidden = !o; if (sekme === 'k' && !o) sekme = 'p'; $('p-mesaj').hidden = $('p-diger').hidden = $('p-takipet').hidden = o;
@@ -109,7 +109,7 @@ const takipTazele = async () => {
 // Bir kişinin profilini açar, sayıları tazeler
 const profilAc = async (p, resim, sek = 'p') => {
   kim = p.id === ben.id ? ben : p; kimResim = resim || ''; sekme = sek; kimBegeni = 0;
-  evCiz(); git('ev'); payYukle();
+  evCiz(); git('ev'); payYukle(); hikYukle();
   const id = kim.id;
   const [a, b] = await Promise.all([sb.from('profiller').select('*').eq('id', id).maybeSingle(), sb.rpc('begeni_toplam', { p_kisi: id })]);
   if (kim?.id !== id) return;
@@ -235,7 +235,7 @@ const kapakAl = m => new Promise(ok => {
 });
 const yeniHata = m => { $('yeni').querySelector('.hata').textContent = m; };
 const yeniCiz = () => {
-  $('sec').hidden = !!yeni; $('oniz').hidden = !yeni; $('kpk').hidden = !yeni?.vid || !yeni.hazir; $('n-gonder').disabled = !yeni; $('n-taslak').hidden = !yeni; $('tas').hidden = !!yeni;
+  $('sec').hidden = !!yeni; $('oniz').hidden = !yeni; $('kpk').hidden = !yeni?.vid || !yeni.hazir; $('n-gonder').disabled = !yeni; $('n-taslak').hidden = $('n-hikaye').hidden = !yeni; $('tas').hidden = !!yeni;
   if (!yeni) $('oniz').replaceChildren();
 };
 const birak = () => { yeni?.adresler.forEach(a => URL.revokeObjectURL(a)); yeni = null; yeniCiz(); };
@@ -325,13 +325,13 @@ $('n-taslak').onclick = async e => {
   finally { e.target.disabled = false; }
 };
 // Büyük dosyayı parça parça yükler, bağlantı koparsa kaldığı yerden sürer
-const parcali = async (dosya, yol, tur, sira = 0, adet = 1) => {
+const parcali = async (dosya, yol, tur, sira = 0, adet = 1, kova = 'paylasim') => {
   const { session } = await dene(sb.auth.getSession());
   return new Promise((ok, no) => {
     const u = new tus.Upload(dosya, {
       endpoint: PROJE + '/storage/v1/upload/resumable', chunkSize: 6 * 1024 * 1024, retryDelays: [0, 2000, 5000, 10000],
       headers: { authorization: 'Bearer ' + session.access_token, apikey: ANAHTAR }, uploadDataDuringCreation: true, storeFingerprintForResuming: false,
-      metadata: { bucketName: 'paylasim', objectName: yol, contentType: tur, cacheControl: '86400' },
+      metadata: { bucketName: kova, objectName: yol, contentType: tur, cacheControl: '86400' },
       onProgress: (a, b) => ilerle(Math.floor((sira + a / b) / adet * 100)), onSuccess: ok, onError: e => no(e)
     });
     yukleme.iptal = () => { yukleme.bitti = true; u.abort(true).catch(() => {}); no(new Error('iptal')); };
@@ -517,7 +517,7 @@ $('y-form').onsubmit = async e => {
     yorYaz(); yorumlar.push(y); $('y-metin').value = ''; yanitla(null); yorCiz(); y.satir.scrollIntoView({ block: 'nearest' });
   } catch (x) { not(cevir(x)); $('y-yolla').disabled = !$('y-metin').value.trim(); }
 };
-addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('soru').hidden) $('soru').hidden = true; else { yorKapat(); gonKapat(); } } });
+addEventListener('keydown', e => { if (hikAcik) return hikTus(e); if (e.key === 'Escape') { if (!$('soru').hidden) $('soru').hidden = true; else { yorKapat(); gonKapat(); } } });
 
 // Ana akış
 const akis = $('akis');
@@ -539,7 +539,7 @@ const oynat = () => {
 };
 // Akış görünmüyorsa video durur, dönünce sürer
 function akisDurum() {
-  if (simdi !== 'akis' || document.hidden) return oyn.pause();
+  if (simdi !== 'akis' || document.hidden || hikAcik) return oyn.pause();
   const s = sira[aktif]; if (!s) return;
   akis.scrollTop = s.kutu.offsetTop;
   if (s.p.tur === 'video' && !s.kutu.classList.contains('dur')) oynat();
@@ -785,7 +785,7 @@ const noktaBak = async () => {
 setInterval(noktaBak, 60000); document.addEventListener('visibilitychange', noktaBak);
 const bilAc = x => {
   bilSek = x; $('b-bil').setAttribute('aria-selected', x === 'b'); $('b-mes').setAttribute('aria-selected', x === 'm');
-  git('bil'); telYaz(); if (x === 'b') bildirimler(); else mesajKutusu();
+  git('bil'); telYaz(); hikYukle(); if (x === 'b') bildirimler(); else mesajKutusu();
 };
 $('m-bil').onclick = () => { gecmis = []; bilAc(yeniM && !yeniB ? 'm' : 'b'); };
 $('b-bil').onclick = () => bilAc('b'); $('b-mes').onclick = () => bilAc('m');
@@ -969,6 +969,117 @@ $('p-mesaj').onclick = async e => {
   e.target.disabled = false;
 };
 
+// Hikayeler: takip edilenlerin son 24 saatte ekledikleri. hikGrup: [{ k, resim, l: [{ h, adres }] }]
+let hikGrup = [], hikBakti = new Set(), hikNo = 0, hikayeMi = false, hikAcik = null;
+const GUN = 86400000, hikDepo = () => sb.storage.from('hikaye');
+const hikYeni = g => g.k.id !== ben.id && g.l.some(x => !hikBakti.has(x.h.id));
+const hikYukle = async () => {
+  const no = ++hikNo, id = ben.id;
+  try {
+    const l = (await dene(sb.from('hikayeler').select('*, profiller!hikayeler_sahip_fkey(*)').gt('olusturma', new Date(Date.now() - GUN).toISOString()).order('olusturma').limit(200))).filter(h => h.profiller);
+    const [a, r, b] = await Promise.all([imzala('hikaye', l.map(h => h.yol)), imzala('profil', [...new Set(l.map(h => h.profiller.resim).filter(Boolean))]),
+      l.length ? sb.from('hikaye_bakanlar').select('hikaye').eq('kisi', id).in('hikaye', l.map(h => h.id)) : { data: [] }]);
+    if (no !== hikNo || ben?.id !== id) return;
+    (b.data || []).forEach(x => hikBakti.add(x.hikaye)); const m = new Map();
+    for (const h of l) { if (!a[h.yol]) continue; if (!m.has(h.sahip)) m.set(h.sahip, { k: h.profiller, resim: h.sahip === id ? benResim : r[h.profiller.resim] || '', l: [] }); m.get(h.sahip).l.push({ h, adres: a[h.yol] }); }
+    hikGrup = [...m.values()].sort((x, y) => (y.k.id === id) - (x.k.id === id) || hikYeni(y) - hikYeni(x) || (x.l.at(-1).h.olusturma < y.l.at(-1).h.olusturma ? 1 : -1));
+  } catch (e) { return; }
+  hikCiz(); hikHalka();
+};
+const hikCiz = () => {
+  const benim = hikGrup.find(g => g.k.id === ben.id);
+  const dug = (g, k, resim, yazi) => { const b = el('button'), f = el('span', 'yuz' + (g ? ' halka' + (g === benim || !hikYeni(g) ? ' bakti' : '') : '')); yuzCiz(f, resim, k.kullanici_adi); b.append(f, el('span', '', yazi)); if (g) b.onclick = () => hikAc(g); return b; };
+  const bana = dug(benim, ben, benResim, benim ? 'Hikayen' : 'Hikaye ekle'); if (!benim) { bana.querySelector('.yuz').append(el('i', '', '+')); bana.onclick = () => $('m-ekle').click(); }
+  $('b-hik').replaceChildren(bana, ...hikGrup.filter(g => g !== benim).map(g => dug(g, g.k, g.resim, g.k.kullanici_adi)));
+};
+const hikHalka = () => { const g = kim && hikGrup.find(x => x.k.id === kim.id), f = $('p-yuz'); f.classList.toggle('halka', !!g); f.classList.toggle('bakti', !!g && !hikYeni(g)); f.onclick = g ? () => hikAc(g) : null; };
+// Süresi dolan hikayelerimi ve dosyalarını siler
+const hikEskiSil = async () => {
+  try { const { data } = await sb.from('hikayeler').select('id, yol').eq('sahip', ben.id).lt('olusturma', new Date(Date.now() - GUN).toISOString()).limit(50); if (data?.length) { await dene(hikDepo().remove(data.map(h => h.yol))); await sb.from('hikayeler').delete().in('id', data.map(h => h.id)); } } catch (e) {}
+};
+
+// Hikaye izleme: sağa dokun ileri, sola dokun geri, basılı tut durdur
+const hikVid = document.createElement('video'); hikVid.playsInline = true; hikVid.setAttribute('playsinline', '');
+const hikOynat = () => hikVid.play().catch(e => { if (e.name === 'NotAllowedError' && !hikVid.muted) { hikVid.muted = true; hikOynat(); } });
+function hikKapat() { if (!hikAcik) return; cancelAnimationFrame(hikAcik.kare); hikAcik = null; hikVid.pause(); hikVid.removeAttribute('src'); hikVid.load(); $('hk-ic').replaceChildren(); $('hik').hidden = true; $('hik').classList.remove('tut'); if (ben) { hikCiz(); hikHalka(); } akisDurum(); }
+const hikAc = g => { const i = g.l.findIndex(x => !hikBakti.has(x.h.id)); hikAcik = { g, i: g.k.id === ben.id || i < 0 ? 0 : i, sure: 0, son: 0, dur: false, kare: 0, hazir: false }; oyn.pause(); $('hik').hidden = false; hikGoster(); $('hk-kapat').focus({ preventScroll: true }); hikAcik.kare = requestAnimationFrame(hikSay); };
+const hikGoster = () => {
+  const a = hikAcik, { h, adres } = a.g.l[a.i], benim = h.sahip === ben.id, ic = $('hk-ic'); a.sure = 0; a.hazir = false; hikVid.pause();
+  yuzCiz($('hk-kisi').children[0], a.g.resim, a.g.k.kullanici_adi); $('hk-kisi').children[1].textContent = a.g.k.kullanici_adi; $('hk-kisi').children[2].textContent = once(h.olusturma);
+  $('hk-cizgi').replaceChildren(...a.g.l.map((_, n) => { const x = el('i'), b = el('b'); if (n < a.i) b.style.width = '100%'; x.append(b); return x; }));
+  const bozuk = () => { if (hikAcik === a && a.g.l[a.i]?.h === h) { ic.replaceChildren(el('p', 'bos', 'Bu hikaye açılamadı')); a.hazir = true; } };
+  if (h.tur === 'video') { hikVid.muted = sessiz; hikVid.onerror = bozuk; hikVid.onplaying = () => { a.hazir = true; }; hikVid.src = adres; ic.replaceChildren(hikVid); if (!a.dur) hikOynat(); }
+  else { const m = new Image(); m.alt = 'Hikaye'; m.draggable = false; m.onload = () => { if (a.g.l[a.i]?.h === h) a.hazir = true; }; m.onerror = bozuk; m.src = adres; ic.replaceChildren(m); }
+  $('hk-bakan').hidden = !benim; if (benim) { $('hk-bakan').textContent = 'Kim baktı?'; sb.from('hikaye_bakanlar').select('*', { count: 'exact', head: true }).eq('hikaye', h.id).then(({ count }) => { if (hikAcik === a && a.g.l[a.i]?.h === h && count != null) $('hk-bakan').textContent = count + ' kişi baktı'; }, () => {}); }
+  else if (!hikBakti.has(h.id)) { hikBakti.add(h.id); sb.from('hikaye_bakanlar').insert({ hikaye: h.id }).then(() => {}, () => {}); }
+};
+const hikSay = t => {
+  const a = hikAcik; if (!a) return; const { h } = a.g.l[a.i], gecen = Math.min(100, t - (a.son || t)); a.son = t;
+  if (!a.dur && $('soru').hidden && !document.hidden && a.hazir) a.sure += gecen;
+  const oran = h.tur === 'video' && hikVid.duration > 0 ? hikVid.currentTime / hikVid.duration : a.sure / 5000, c = $('hk-cizgi').children[a.i]; if (c) c.firstChild.style.width = Math.min(1, oran) * 100 + '%';
+  if (h.tur === 'video' && hikVid.duration > 0 ? hikVid.ended : a.sure >= 5000) hikGit(1);
+  if (hikAcik === a) a.kare = requestAnimationFrame(hikSay);
+};
+const hikGit = d => {
+  const a = hikAcik; if (!a) return; const i = a.i + d;
+  if (a.g.l[i]) { a.i = i; return hikGoster(); }
+  const y = hikGrup[hikGrup.indexOf(a.g) + d]; if (d < 0 && !y) return hikGoster(); if (!y || (d > 0 && a.g.k.id === ben.id)) return hikKapat();
+  a.g = y; a.i = d > 0 ? Math.max(0, y.l.findIndex(x => !hikBakti.has(x.h.id))) : y.l.length - 1; hikGoster();
+};
+const hikDurdur = x => { const a = hikAcik; if (!a || a.dur === x) return; a.dur = x; if (a.g.l[a.i].h.tur === 'video') { if (x) hikVid.pause(); else hikOynat(); } };
+for (const [id, d] of [['hk-geri', -1], ['hk-ileri', 1]]) {
+  const b = $(id); let bas = 0, saat2 = 0;
+  b.oncontextmenu = e => e.preventDefault();
+  b.onpointerdown = () => { bas = Date.now(); hikDurdur(true); clearTimeout(saat2); saat2 = setTimeout(() => $('hik').classList.add('tut'), 250); };
+  b.onpointerup = b.onpointercancel = b.onpointerleave = () => { clearTimeout(saat2); $('hik').classList.remove('tut'); hikDurdur(false); };
+  b.onclick = () => { const uzun = bas && Date.now() - bas > 350; bas = 0; if (!uzun) hikGit(d); };
+}
+function hikTus(e) { if (e.key === 'Escape') { if (!$('soru').hidden) $('soru').querySelector('.bos2').click(); else hikKapat(); } else if ($('soru').hidden && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); hikGit(e.key === 'ArrowLeft' ? -1 : 1); } }
+$('hk-kapat').onclick = hikKapat;
+$('hk-kisi').onclick = () => { const { k, resim } = hikAcik.g; hikKapat(); if (!(simdi === 'ev' && kim.id === k.id)) ilerleGit(() => profilAc(k, resim)); };
+// Soru penceresi açıkken hikaye durur, kapanınca sürer
+new MutationObserver(() => { if (hikAcik) hikDurdur(!$('soru').hidden); }).observe($('soru'), { attributes: true, attributeFilter: ['hidden'] });
+document.addEventListener('visibilitychange', () => { if (hikAcik && $('soru').hidden) hikDurdur(document.hidden); });
+$('hk-nokta').onclick = () => {
+  const { g, i } = hikAcik, { h } = g.l[i];
+  soru('@' + g.k.kullanici_adi, '', h.sahip === ben.id ? [['Hikayeyi sil', async () => {
+    await dene(sb.from('hikayeler').delete().eq('id', h.id)); hikDepo().remove([h.yol]).catch(() => {}); not('Hikayen silindi');
+    g.l = g.l.filter(x => x.h !== h); if (!g.l.length) { hikGrup = hikGrup.filter(x => x !== g); return hikKapat(); }
+    if (hikAcik) { hikAcik.i = Math.min(i, g.l.length - 1); hikGoster(); }
+  }, 1]] : [['Hikayeyi şikayet et', () => sikayetSor('hikaye', h.id)]]);
+};
+$('hk-bakan').onclick = async () => {
+  const { h } = hikAcik.g.l[hikAcik.i]; hikDurdur(true);
+  try {
+    const l = (await dene(sb.from('hikaye_bakanlar').select('kisi, profiller!hikaye_bakanlar_kisi_fkey(*)').eq('hikaye', h.id).order('olusturma', { ascending: false }).limit(200))).filter(x => x.profiller);
+    if (hikAcik) soru(l.length ? 'Hikayene bakanlar' : 'Henüz kimse bakmadı', l.map(x => '@' + x.profiller.kullanici_adi).join(', '), [], 'Kapat');
+  } catch (e) { hikDurdur(false); not(cevir(e)); }
+};
+$('n-hikaye').onclick = () => { hikayeMi = true; $('yeni').requestSubmit(); setTimeout(() => { hikayeMi = false; }); };
+// Seçilen video ya da fotoğrafları hikayeye yükler, her fotoğraf ayrı hikaye olur
+async function hikayeYukle() {
+  hikayeMi = false; const y = yeni, bu = yukleme = { bitti: false }, adet = y.ml.length, konan = [], tid = taslakAcik; let olan = 0;
+  const kontrol = () => { if (bu.bitti) throw new Error('iptal'); }; bu.iptal = () => { bu.bitti = true; };
+  $('n-taslak').hidden = $('n-hikaye').hidden = true; $('oniz').lastElementChild.disabled = true;
+  try {
+    ilerle(0);
+    for (let n = 0; n < adet; n++) {
+      const m = y.ml[n], tur = y.vid ? y.d.type : 'image/jpeg', dosya = y.vid ? y.d : await jpeg(m, m.naturalWidth, m.naturalHeight, 1920), yol = ben.id + '/' + crypto.randomUUID() + '.' + (UZANTI[tur] || 'jpg');
+      kontrol(); konan[0] = yol; await parcali(dosya, yol, tur, n, adet, 'hikaye'); kontrol();
+      const { error } = await sb.from('hikayeler').insert({ tur: y.vid ? 'video' : 'foto', yol });
+      if (error) { if (error.code === '42501') { not('Aynı anda en fazla 20 hikayen olabilir'); } throw error; }
+      konan.length = 0; olan++;
+    }
+    if (tid) taslakSil(tid).catch(() => {});
+  } catch (e) {
+    if (konan.length) hikDepo().remove(konan);
+    if (bu.bitti) return;
+    $('cubuk').hidden = true; $('oniz').lastElementChild.disabled = false; $('n-taslak').hidden = $('n-hikaye').hidden = !yeni;
+    if (olan) not(olan + ' tanesi hikayene eklendi, kalanı eklenemedi'); throw e;
+  } finally { if (yukleme === bu) yukleme = null; }
+  birak(); gecmis = []; not('Hikayene eklendi'); bilAc('b');
+}
+
 // Telefon bildirimleri
 const telVar = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const kayit = telVar ? navigator.serviceWorker.register('sw.js').catch(() => null) : Promise.resolve(null);
@@ -1053,7 +1164,7 @@ const oturum = async kisi => {
     const ac = gelenAc; gelenAc = null; if (/^[bm]$/.test(ac)) history.replaceState(null, '', ADRES);
     if (istenen?.[0] === '@') { akisYukle(true); git('akis'); kisiAc(istenen.slice(1)); } else if (istenen) baglantiAc(istenen); else if (/^[bm]$/.test(ac)) { akisYukle(true); bilAc(ac); } else { akisYukle(true); git('akis'); }
     noktaBak(); telTazele();
-    takipTazele().catch(() => {}); ilgisizAl();
+    takipTazele().catch(() => {}); ilgisizAl(); hikEskiSil();
     if (p.resim) resimAl(p.resim).then(u => { if (ben?.resim === p.resim) { benResim = u; if (kim === ben) evCiz(); } }).catch(() => {});
   } catch (e) { git('giris'); $('giris').querySelector('.hata').textContent = cevir(e); }
 };
@@ -1096,9 +1207,10 @@ const GONDER = {
     const ana = !liste; geriGit(); if (ana) akisYukle(true);
   },
   async yeni() {
+    if (hikayeMi) return hikayeYukle();
     const tid = taslakAcik; etkEkle(); if ($('n-etk').getAttribute('aria-invalid') === 'true') return;
     const y = yeni, kok = ben.id + '/' + crypto.randomUUID(), bu = yukleme = { bitti: false }, konan = [], ekler = [], adet = y.ml.length;
-    $('n-taslak').hidden = true;
+    $('n-taslak').hidden = $('n-hikaye').hidden = true;
     bu.iptal = () => { bu.bitti = true; };
     const kontrol = () => { if (bu.bitti) throw new Error('iptal'); };
     $('oniz').lastElementChild.disabled = true;
@@ -1121,14 +1233,14 @@ const GONDER = {
     } catch (e) {
       if (konan.length) depoP().remove(konan);
       if (bu.bitti) return;
-      $('cubuk').hidden = true; $('oniz').lastElementChild.disabled = false; $('n-taslak').hidden = !yeni;
+      $('cubuk').hidden = true; $('oniz').lastElementChild.disabled = false; $('n-taslak').hidden = $('n-hikaye').hidden = !yeni;
       throw e;
     } finally { if (yukleme === bu) yukleme = null; }
     birak(); gecmis = []; akisSek('k'); await akisYukle(true); git('akis');
   },
   async hsil() {
     if (adYap($('x-ad').value).replace(/^@/, '') !== ben.kullanici_adi) return alanHata($('x-ad'), 'Kullanıcı adın bu değil');
-    await dosyalariSil('paylasim'); await dosyalariSil('profil');
+    await dosyalariSil('paylasim'); await dosyalariSil('profil'); await dosyalariSil('hikaye');
     await taslaklar().then(l => Promise.all(l.map(t => taslakSil(t.id)))).catch(() => {});
     await dene(sb.rpc('hesabimi_sil')); await telKapat().catch(() => {});
     await sb.auth.signOut({ scope: 'local' });
@@ -1204,7 +1316,7 @@ let acik = '';
 sb.auth.onAuthStateChange((olay, s) => {
   if (olay === 'PASSWORD_RECOVERY') { yenileme = true; acik = s.user.id; return git('yenisifre'); }
   if (!s) {
-    acik = ''; yenileme = false; yorKapat(); $('soru').hidden = true; ben = kim = null; benResim = ''; akisTemizle(); yukleme?.iptal(); birak(); gecmis = []; liste = null; akisSek('k'); takipte = new Set(); istekte = new Set(); ilgisiz = []; payNo++; araNo++; $('izgara').replaceChildren(); $('a-sonuc').replaceChildren(); kutuNo++; $('b-liste').replaceChildren(); yeniB = yeniM = 0; noktaYaz(); $('p-bos').textContent = 'Yükleniyor…';
+    acik = ''; yenileme = false; yorKapat(); $('soru').hidden = true; ben = kim = null; benResim = ''; akisTemizle(); yukleme?.iptal(); birak(); gecmis = []; liste = null; akisSek('k'); takipte = new Set(); istekte = new Set(); ilgisiz = []; hikGrup = []; hikKapat(); $('b-hik').replaceChildren(); payNo++; araNo++; $('izgara').replaceChildren(); $('a-sonuc').replaceChildren(); kutuNo++; $('b-liste').replaceChildren(); yeniB = yeniM = 0; noktaYaz(); $('p-bos').textContent = 'Yükleniyor…';
     return eski && olay === 'INITIAL_SESSION'
       ? !eski.startsWith('otp') ? sonuc('Giriş tamamlanamadı', 'Google ile giriş yarıda kaldı ya da izin verilmedi. Tekrar deneyebilirsin.')
       : sonuc('Bağlantı geçersiz', 'Bu bağlantının süresi dolmuş ya da daha önce kullanılmış. Hesabını doğruladıysan giriş yapabilirsin.')
