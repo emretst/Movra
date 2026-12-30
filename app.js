@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '23';
+const SURUM = '24';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 // Gönderilen profil bağlantısı (?u=isim)
@@ -18,12 +18,12 @@ const ADRES = location.origin + location.pathname;
 
 const $ = i => document.getElementById(i);
 if (navigator.standalone === true) document.documentElement.classList.add('iosapp');
-const EKRAN = ['bekle', 'giris', 'kayit', 'tamamla', 'unuttum', 'yenisifre', 'akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'ayar', 'hsil', 'tlist', 'pduz', 'sonuc'];
+const EKRAN = ['bekle', 'giris', 'kayit', 'tamamla', 'unuttum', 'yenisifre', 'akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'ayar', 'hsil', 'tlist', 'pduz', 'ista', 'sonuc'];
 const menu = document.querySelector('nav');
 let simdi = 'bekle', gecmis = [], liste = null; // gecmis: geri tuşunun sırayla yapacağı işler, liste: akışta açılan profil ya da arama videoları
 const git = e => {
   simdi = e; EKRAN.forEach(x => $(x).hidden = x !== e);
-  $('ust').hidden = ['akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'ayar', 'hsil', 'tlist', 'pduz'].includes(e);
+  $('ust').hidden = ['akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'ayar', 'hsil', 'tlist', 'pduz', 'ista'].includes(e);
   menu.hidden = !['akis', 'ev', 'ara', 'bil'].includes(e);
   document.body.classList.toggle('menu', !menu.hidden); document.body.classList.toggle('akista', e === 'akis'); document.body.classList.toggle('sohbet', e === 'soh');
   if (e !== 'soh') sohKapat();
@@ -88,7 +88,7 @@ const evCiz = () => {
   hikHalka(); $('p-ad').textContent = '@' + kim.kullanici_adi + (kim.gizli ? ' 🔒' : '');
   $('p-tanit').textContent = kim.tanitim || (o ? 'Henüz tanıtım yazısı eklemedin' : '');
   $('p-geri').hidden = !gecmis.length; $('p-marka').hidden = !!gecmis.length;
-  $('p-ayar').hidden = $('p-duzenle').hidden = $('p-paylas').hidden = $('s-kay').hidden = !o; if (sekme === 'k' && !o) sekme = 'p'; $('p-mesaj').hidden = $('p-diger').hidden = $('p-takipet').hidden = o;
+  $('p-ayar').hidden = $('p-duzenle').hidden = $('p-paylas').hidden = $('p-ista').hidden = $('s-kay').hidden = !o; if (sekme === 'k' && !o) sekme = 'p'; $('p-mesaj').hidden = $('p-diger').hidden = $('p-takipet').hidden = o;
   $('p-takip').textContent = say(kim.takip || 0); $('p-takipci').textContent = say(kim.takipci || 0); $('p-begeni').textContent = say(kimBegeni);
   takipDugme($('p-takipet'), kim);
   if (sekme === 'b' && !o && (!kim.begeni_acik || kilitli(kim))) sekme = 'p';
@@ -149,6 +149,7 @@ const buradan = () => {
   if (simdi === 'ev') { const k = kim, x = kimResim, y = sekme; return () => profilAc(k, x, y); }
   if (simdi === 'akis' && liste) { const l = liste, p = sira[aktif]?.p; return () => akisListe(l, Math.max(0, l.indexOf(p))); }
   if (simdi === 'akis') return () => { if (liste) akisYukle(true); git('akis'); };
+  if (simdi === 'ista') { const p = istaP; return () => istaAc(p); }
   if (simdi === 'tlist') { const [k, x] = tListe; return () => takipListe(k, x); }
   if (simdi === 'soh') { const k = sohK, x = sohResim; return () => sohbetAc(k, x); }
   if (simdi === 'bil') { const x = bilSek; return () => bilAc(x); }
@@ -614,7 +615,7 @@ const kart = (p, kapak, adres, resim, ekler = []) => {
       if (error && error.code !== '23505') throw error; not(kayitli ? 'Kaydedilenlerden çıkarıldı' : 'Kaydedildi, profilinde bulabilirsin');
     }];
     soru('@' + k.kullanici_adi, '', p.sahip === ben.id
-      ? [kaydet, ['Açıklamayı düzenle', () => { ilerleGit(() => payDuzAc(p)); }], [p.yorum_kapali ? 'Yorumları aç' : 'Yorumları kapat', async () => { const y = !p.yorum_kapali; await dene(sb.from('paylasimlar').update({ yorum_kapali: y }).eq('id', p.id)); p.yorum_kapali = y; not(y ? 'Yeni yorumlar kapatıldı' : 'Yorumlar açıldı'); }], ['Sil', () => paylasimSil(p), 1]]
+      ? [['İstatistikler', () => { ilerleGit(() => istaAc(p)); }], kaydet, ['Açıklamayı düzenle', () => { ilerleGit(() => payDuzAc(p)); }], [p.yorum_kapali ? 'Yorumları aç' : 'Yorumları kapat', async () => { const y = !p.yorum_kapali; await dene(sb.from('paylasimlar').update({ yorum_kapali: y }).eq('id', p.id)); p.yorum_kapali = y; not(y ? 'Yeni yorumlar kapatıldı' : 'Yorumlar açıldı'); }], ['Sil', () => paylasimSil(p), 1]]
       : [kaydet, ['İlgilenmiyorum', async () => { const { error } = await sb.from('ilgisizler').insert({ paylasim: p.id }); if (error && error.code !== '23505') throw error; ilgisiz.unshift(p.id); if (liste) not('Keşfet\'te artık çıkmayacak'); else { akisCikar(p.id); not('Bunu bir daha göstermeyeceğiz'); } }], ['Paylaşımı şikayet et', () => sikayetSor('paylasim', p.id)], ['Kişiyi engelle', () => engelSor(k)]]);
   };
   kutu.append(tap, bilgi, yan);
@@ -968,6 +969,51 @@ $('p-mesaj').onclick = async e => {
   try { const a = await arkadasAl(); if (kim === k && simdi === 'ev') { if (a.has(k.id)) ilerleGit(() => sohbetAc(k, x)); else not('Mesajlaşmak için birbirinizi takip etmelisiniz'); } } catch (y) { not(cevir(y)); }
   e.target.disabled = false;
 };
+
+// İstatistikler: bütün paylaşımların (p yok) ya da tek paylaşımın günlük sayıları
+let istaP = null, istaGun = 7, istaTur = 'i', istaNo = 0;
+const OLCU = { i: 'İzlenme', b: 'Beğeni', y: 'Yorum', k: 'Kaydetme', t: 'Yeni takipçi' };
+const gunYaz = g => new Date(g + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+const istaAc = async p => {
+  istaP = p; const no = ++istaNo; if (p && istaTur === 't') istaTur = 'i';
+  $('i-ad').hidden = !p; $('i-ad').textContent = p ? p.aciklama || 'Açıklama yok' : '';
+  $('i-gun').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.gun === istaGun));
+  $('i-not').textContent = ''; $('i-grafik').hidden = true; $('i-liste').replaceChildren(); $('i-kutu').replaceChildren(el('p', 'bos', 'Yükleniyor…')); $('i-kutu').firstChild.style.gridColumn = '1/-1'; git('ista');
+  try {
+    const [v, l] = await Promise.all([dene(sb.rpc('istatistik', { p_gun: istaGun, p_paylasim: p ? p.id : null })),
+      p ? [] : dene(sb.from('paylasimlar').select(SECIM).eq('sahip', ben.id).order('izlenme', { ascending: false }).order('olusturma', { ascending: false }).limit(10))]);
+    const kp = await imzala('paylasim', l.map(x => x.kapak).filter(Boolean)); if (no !== istaNo) return;
+    istaCiz(v);
+    if (l.length) $('i-liste').replaceChildren(el('h2', '', 'En çok izlenenler'), ...l.map(x => {
+      const b = el('button', 'ip'), m = kp[x.kapak] ? new Image() : el('span', 'bk'), d = el('div'); if (kp[x.kapak]) { m.alt = ''; m.src = kp[x.kapak]; }
+      d.append(el('b', '', x.aciklama || 'Açıklama yok'), el('small', '', say(x.izlenme || 0) + ' izlenme · ' + say(x.begeni || 0) + ' beğeni · ' + say(x.yorum || 0) + ' yorum')); b.append(m, d); b.onclick = () => ilerleGit(() => istaAc(x)); return b;
+    }));
+  } catch (e) { if (no === istaNo) { const x = el('p', 'bos', 'İstatistikler yüklenemedi, tekrar dene.'); x.style.gridColumn = '1/-1'; $('i-kutu').replaceChildren(x); } }
+};
+const istaCiz = v => {
+  const turler = Object.keys(OLCU).filter(t => t !== 't' || !istaP), topla = t => v.gunler.reduce((a, g) => a + g[t], 0);
+  $('i-kutu').classList.toggle('dort', turler.length === 4);
+  $('i-kutu').replaceChildren(...turler.map(t => {
+    const n = topla(t), fark = n - v.onceki[t], b = el('button'); b.setAttribute('aria-pressed', t === istaTur);
+    b.append(el('span', '', OLCU[t]), el('b', '', say(n)), el('small', '', fark ? (fark > 0 ? '▲ ' : '▼ ') + say(Math.abs(fark)) : 'değişmedi')); b.title = 'Önceki ' + istaGun + ' güne göre';
+    b.onclick = () => { istaTur = t; istaCiz(v); }; return b;
+  }));
+  $('i-not').textContent = 'Oklar önceki ' + istaGun + ' güne göre değişimi gösterir.';
+  const l = v.gunler, enCok = Math.max(1, ...l.map(g => g[istaTur])), c = $('i-cubuk'), [bas, deg] = $('i-grafik').querySelector('figcaption').children;
+  let secili = -1;
+  const sec2 = n => { secili = n; c.classList.toggle('sec', n >= 0); [...c.children].forEach((x, i) => x.classList.toggle('ok', i === n)); bas.textContent = n < 0 ? 'Günlük ' + OLCU[istaTur].toLocaleLowerCase('tr') : gunYaz(l[n].g); deg.textContent = n < 0 ? 'en çok ' + say(Math.max(...l.map(g => g[istaTur]))) : say(l[n][istaTur]); };
+  c.replaceChildren(...l.map(g => { const i = el('i'); i.style.setProperty('--y', g[istaTur] ? Math.max(3, g[istaTur] / enCok * 100) + '%' : '0px'); return i; }));
+  c.setAttribute('aria-label', OLCU[istaTur] + ', son ' + istaGun + ' gün, toplam ' + topla(istaTur) + '. Günler tabloda.');
+  const yer = e => { const q = c.getBoundingClientRect(); sec2(Math.min(l.length - 1, Math.max(0, Math.floor((e.clientX - q.left) / q.width * l.length)))); };
+  c.onpointerdown = c.onpointermove = yer; c.onpointerleave = e => { if (e.pointerType === 'mouse') sec2(-1); }; c.onblur = () => sec2(-1);
+  c.onkeydown = e => { if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); sec2(Math.min(l.length - 1, Math.max(0, secili < 0 ? l.length - 1 : secili + (e.key === 'ArrowLeft' ? -1 : 1)))); } };
+  $('i-alt').children[0].textContent = gunYaz(l[0].g); $('i-alt').children[1].textContent = 'Bugün';
+  const satir = (a, b, tag) => { const r = el('tr'); r.append(el(tag, '', a), el(tag, '', b)); return r; };
+  $('i-grafik').querySelector('table').replaceChildren(satir('Gün', OLCU[istaTur], 'th'), ...[...l].reverse().map(g => satir(gunYaz(g.g), String(g[istaTur]), 'td')));
+  sec2(-1); $('i-grafik').hidden = false;
+};
+$('i-gun').onclick = e => { const g = +e.target.dataset.gun; if (g && g !== istaGun) { istaGun = g; istaAc(istaP); } };
+$('i-geri').onclick = () => geriGit(); $('p-ista').onclick = () => ilerleGit(() => istaAc(null));
 
 // Hikayeler: takip edilenlerin son 24 saatte ekledikleri. hikGrup: [{ k, resim, l: [{ h, adres }] }]
 let hikGrup = [], hikBakti = new Set(), hikNo = 0, hikayeMi = false, hikAcik = null;
