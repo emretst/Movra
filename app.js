@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '25';
+const SURUM = '26';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 // Gönderilen profil bağlantısı (?u=isim)
@@ -416,7 +416,24 @@ $('d-gizli').onchange = async e => {
   catch (y) { x.checked = !yeniD; not(cevir(y)); }
   x.disabled = false;
 };
+// Telefona hangi bildirimler gelsin
+const TELTUR = [['Mesajlar', ['mesaj']], ['Takip ve takip istekleri', ['takip', 'istek', 'kabul']], ['Beğeniler', ['begeni', 'yorum_begeni']], ['Yorumlar ve bahsetmeler', ['yorum', 'yanit', 'bahset']], ['Takip ettiklerinin paylaşımları', ['paylasim']]];
+const telTurler = async () => {
+  const kutu = $('d-turler'), id = ben.id; kutu.replaceChildren();
+  const { data, error } = await sb.from('bildirim_ayar').select('kapali').eq('kisi', id).maybeSingle(); if (error || ben?.id !== id) return;
+  let kapali = new Set(data?.kapali || []);
+  kutu.replaceChildren(el('p', '', 'Telefonuna gelsin:'), ...TELTUR.map(([ad, l]) => {
+    const s = el('label', 'ackapa'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = !l.some(t => kapali.has(t)); s.append(el('span', '', ad), i);
+    i.onchange = async () => {
+      const yeniK = new Set(kapali); l.forEach(t => i.checked ? yeniK.delete(t) : yeniK.add(t)); kutu.querySelectorAll('input').forEach(x => { x.disabled = true; });
+      try { await dene(sb.rpc('bildirim_ayarla', { p_kapali: [...yeniK] })); kapali = yeniK; } catch (e) { i.checked = !i.checked; not(cevir(e)); }
+      kutu.querySelectorAll('input').forEach(x => { x.disabled = false; });
+    };
+    return s;
+  }));
+};
 const engelListe = async () => {
+  telTurler();
   $('d-gizli').checked = !!ben.gizli;
   const kutu = $('d-engel'); kutu.textContent = 'Yükleniyor…';
   try {
@@ -557,7 +574,7 @@ $('y-form').onsubmit = async e => {
     yorYaz(); yorumlar.push(y); $('y-metin').value = ''; yanitla(null); yorCiz(); y.satir.scrollIntoView({ block: 'nearest' });
   } catch (x) { not(cevir(x)); $('y-yolla').disabled = !$('y-metin').value.trim(); }
 };
-addEventListener('keydown', e => { if (hikAcik) return hikTus(e); if (e.key === 'Escape') { if (!$('soru').hidden) $('soru').hidden = true; else { yorKapat(); gonKapat(); } } });
+addEventListener('keydown', e => { if (hikAcik) return hikTus(e); if (e.key === 'Escape') { if (!$('soru').hidden) $('soru').hidden = true; else if (buyukM) buyukKapat(); else { yorKapat(); gonKapat(); } } });
 
 // Ana akış
 const akis = $('akis');
@@ -910,11 +927,40 @@ const mesajKutusu = async () => {
 let sohK = null, sohResim = '', sohSaat = 0, mesajlar = [], dahaEski = false, sohNo = 0;
 const boyut = () => { if (simdi === 'soh' && window.visualViewport) { $('soh').style.height = visualViewport.height + 'px'; scrollTo(0, 0); } };
 window.visualViewport?.addEventListener('resize', () => { const l = $('h-liste'), son = l.scrollHeight - l.scrollTop - l.clientHeight < 80; boyut(); if (son) l.scrollTop = l.scrollHeight; });
-function sohKapat() { if (!sohK) return; sohNo++; clearInterval(sohSaat); sohK = null; mesajlar = []; sohPay = {}; $('h-liste').replaceChildren(); }
+function sohKapat() { if (!sohK) return; sohNo++; clearInterval(sohSaat); sohK = null; mesajlar = []; sohPay = {}; sohFoto = {}; buyukKapat(); $('h-liste').replaceChildren(); }
 const saat = t => new Date(t).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' });
 const gun = t => new Date(t).toLocaleDateString('tr', { day: 'numeric', month: 'long', year: 'numeric' });
 // Mesajla gelen paylaşımlar: numarası -> { p, kapak }, görülemiyorsa null
 let sohPay = {};
+// Sohbetteki fotoğraflar: adresleri bir kez alınır, açılamayan boş kutu kalır
+let sohFoto = {}, buyukM = null;
+const FOTO = 'Fotoğraf';
+const sohFotoAl = async () => {
+  const l = mesajlar.map(m => m.foto).filter(f => f && !(f in sohFoto)), no = sohNo; if (!l.length) return; l.forEach(f => { sohFoto[f] = ''; });
+  try { const a = await imzala('mesaj', l); if (no === sohNo) { Object.assign(sohFoto, a); sohYerinde(); } } catch (e) { if (no === sohNo) l.forEach(f => { delete sohFoto[f]; }); }
+};
+const buyukAc = m => { if (!sohFoto[m.foto]) return mesajSor(m); buyukM = m; $('buyuk').firstElementChild.src = sohFoto[m.foto]; $('buyuk').hidden = false; $('k-kapat').focus({ preventScroll: true }); };
+function buyukKapat() { buyukM = null; $('buyuk').hidden = true; $('buyuk').firstElementChild.removeAttribute('src'); }
+$('k-kapat').onclick = buyukKapat; $('k-nokta').onclick = () => mesajSor(buyukM);
+$('h-foto').onclick = () => $('h-dosya').click();
+$('h-dosya').onchange = e => {
+  const d = e.target.files[0], k = sohK, no = sohNo; e.target.value = ''; if (!d) return;
+  if (!d.type.startsWith('image/')) return not('Sohbette sadece fotoğraf gönderebilirsin');
+  const m = new Image(), u = URL.createObjectURL(d); m.className = 'gon'; m.alt = 'Gönderilecek fotoğraf';
+  m.onerror = () => { URL.revokeObjectURL(u); not('Bu fotoğraf açılamadı, başka bir tane dene'); };
+  m.onload = () => {
+    if (no !== sohNo) return URL.revokeObjectURL(u);
+    soru('Bu fotoğrafı gönder', '@' + k.kullanici_adi + ' kişisine gidecek.', [['Gönder', async () => {
+      const yol = ben.id + '/' + crypto.randomUUID() + '.jpg', depo = sb.storage.from('mesaj'), b = await jpeg(m, m.naturalWidth, m.naturalHeight, 1600); // konum bilgisi silinir
+      await dene(depo.upload(yol, b, { contentType: 'image/jpeg', cacheControl: '86400' }));
+      const { data, error } = await sb.from('mesajlar').insert({ alan: k.id, metin: FOTO, foto: yol }).select().single();
+      if (error) { depo.remove([yol]).catch(() => {}); if (error.code !== '42501') throw error; if (no === sohNo) { $('h-kapali').hidden = false; $('h-form').hidden = true; } return; }
+      if (no !== sohNo) return; mesajlar.push(data); sohFoto[yol] = URL.createObjectURL(b); sohCiz(); $('h-liste').scrollTop = $('h-liste').scrollHeight;
+    }]]);
+    $('soru').firstElementChild.children[3].prepend(m);
+  };
+  m.src = u;
+};
 const sohPayAl = async () => {
   const no = sohNo, idler = [...new Set(mesajlar.map(m => m.paylasim).filter(i => i && !(i in sohPay)))];
   if (!idler.length) return;
@@ -942,9 +988,9 @@ const mesajSor = m => {
 // Yazışmayı kaydırma yerini bozmadan yeniden çizer
 const sohYerinde = () => { const l = $('h-liste'), altta = l.scrollHeight - l.scrollTop - l.clientHeight < 80, y = l.scrollTop; sohCiz(); l.scrollTop = altta ? l.scrollHeight : y; };
 const mesajSec = m => soru(m.gonderen === ben.id ? 'Mesajın' : 'Mesaj', m.metin.length > 120 ? m.metin.slice(0, 120) + '…' : m.metin, [
-  ['Kopyala', async () => { try { await navigator.clipboard.writeText(m.metin); not('Mesaj kopyalandı'); } catch (e) { not('Kopyalanamadı'); } }],
+  ...m.foto ? [] : [['Kopyala', async () => { try { await navigator.clipboard.writeText(m.metin); not('Mesaj kopyalandı'); } catch (e) { not('Kopyalanamadı'); } }]],
   m.gonderen === ben.id
-    ? ['İkimizden de sil', async () => { await dene(sb.from('mesajlar').delete().eq('id', m.id)); mesajlar = mesajlar.filter(x => x.id !== m.id); if (sohK) sohCiz(); }, 1]
+    ? ['İkimizden de sil', async () => { await dene(sb.from('mesajlar').delete().eq('id', m.id)); if (m.foto) { sb.storage.from('mesaj').remove([m.foto]).catch(() => {}); buyukKapat(); } mesajlar = mesajlar.filter(x => x.id !== m.id); if (sohK) sohCiz(); }, 1]
     : ['Şikayet et', () => sikayetSor('mesaj', m.id)]
 ]);
 const sohCiz = () => {
@@ -960,12 +1006,14 @@ const sohCiz = () => {
       if (g2) { t.append(el('span', '', '@' + g2.p.profiller.kullanici_adi)); t.onclick = () => ilerleGit(() => akisListe([g2.p], 0)); }
       ek.push(t);
     }
-    const b = el('button', 'me' + benim, m.paylasim && g2 === null ? 'Bu paylaşım sana açık değil' : m.metin); b.append(el('small', '', saat(m.olusturma))); b.onclick = () => mesajSor(m); ek.push(b);
+    const b = el('button', 'me' + benim, m.paylasim && g2 === null ? 'Bu paylaşım sana açık değil' : m.foto ? '' : m.metin);
+    if (m.foto) { const f = sohFoto[m.foto] ? new Image() : el('span', 'bk'); b.classList.add('mf'); b.setAttribute('aria-label', 'Fotoğrafı büyüt, ' + saat(m.olusturma)); if (sohFoto[m.foto]) { f.alt = ''; f.src = sohFoto[m.foto]; } b.append(f); }
+    b.append(el('small', '', saat(m.olusturma))); b.onclick = () => m.foto ? buyukAc(m) : mesajSor(m); ek.push(b);
     const tp = [...new Set([m.tepki_g, m.tepki_a].filter(Boolean))].join(''); if (tp) { b.classList.add('tpl'); b.append(el('span', 'tp', tp)); }
     if (m === sonBenim && m.okundu) ek.push(el('p', 'gor', 'Görüldü'));
   }
   if (!mesajlar.length) ek.push(el('p', 'gun', 'İlk mesajı sen yaz.'));
-  kutu.replaceChildren(...ek); sohPayAl();
+  kutu.replaceChildren(...ek); sohPayAl(); sohFotoAl();
 };
 const sohSorgu = (k, alanlar = '*') => sb.from('mesajlar').select(alanlar).or('and(gonderen.eq.' + k.id + ',alan.eq.' + ben.id + '),and(gonderen.eq.' + ben.id + ',alan.eq.' + k.id + ')');
 const okudum = async k => { if (!document.hidden && mesajlar.some(m => m.alan === ben.id && !m.okundu)) { mesajlar.forEach(m => { m.okundu = true; }); await sb.from('mesajlar').update({ okundu: true }).eq('alan', ben.id).eq('gonderen', k.id).eq('okundu', false); noktaBak(); } };
@@ -1340,7 +1388,7 @@ const GONDER = {
   },
   async hsil() {
     if (adYap($('x-ad').value).replace(/^@/, '') !== ben.kullanici_adi) return alanHata($('x-ad'), 'Kullanıcı adın bu değil');
-    await dosyalariSil('paylasim'); await dosyalariSil('profil'); await dosyalariSil('hikaye');
+    await dosyalariSil('paylasim'); await dosyalariSil('profil'); await dosyalariSil('hikaye'); await dosyalariSil('mesaj');
     await taslaklar().then(l => Promise.all(l.map(t => taslakSil(t.id)))).catch(() => {});
     await dene(sb.rpc('hesabimi_sil')); await telKapat().catch(() => {});
     await sb.auth.signOut({ scope: 'local' });
