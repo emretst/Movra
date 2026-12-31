@@ -3,9 +3,9 @@ import webpush from "npm:web-push@3.6.7";
 import postgres from "npm:postgres@3.4.7";
 
 const db = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
-const SITE = "https://felixableee.github.io/Movra/";
+const SITE = "https://emretst.github.io/Movra/";
 const CORS = {
-  "Access-Control-Allow-Origin": "https://felixableee.github.io",
+  "Access-Control-Allow-Origin": "https://emretst.github.io",
   "Access-Control-Allow-Headers": "apikey, authorization, content-type, x-client-info",
 };
 const YAZI: Record<string, string> = {
