@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '26';
+const SURUM = '27';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 // Gönderilen profil bağlantısı (?u=isim)
@@ -151,6 +151,7 @@ const buradan = () => {
   if (simdi === 'akis') return () => { if (liste) akisYukle(true); git('akis'); };
   if (simdi === 'ista') { const p = istaP; return () => istaAc(p); }
   if (simdi === 'tlist') { const [k, x] = tListe; return () => takipListe(k, x); }
+  if (simdi === 'ara') return () => { gecCiz(); git('ara'); };
   if (simdi === 'soh') { const k = sohK, x = sohResim; return () => sohbetAc(k, x); }
   if (simdi === 'bil') { const x = bilSek; return () => bilAc(x); }
   const e = simdi; return () => git(e);
@@ -254,7 +255,7 @@ $('n-ekle').onclick = () => { etkEkle(); $('n-etk').focus(); };
 $('n-etk').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); etkEkle(); } };
 $('n-yazi').oninput = () => { $('n-say').textContent = $('n-yazi').value.length + '/150'; };
 let donus = 'akis';
-$('m-ekle').onclick = () => { donus = simdi; birak(); etiketler = []; etkCiz(); $('n-yazi').value = $('n-etk').value = ''; $('n-say').textContent = '0/150'; alanHata($('n-etk'), ''); yeniHata(''); $('cubuk').hidden = true; taslakAcik = null; anketYaz(null); taslakCiz(); git('yeni'); };
+$('m-ekle').onclick = () => { donus = simdi; birak(); etiketler = []; etkCiz(); $('n-yazi').value = $('n-etk').value = ''; $('n-say').textContent = '0/150'; alanHata($('n-etk'), ''); yeniHata(''); $('cubuk').hidden = true; taslakAcik = null; $('n-kyazi').value = ''; anketYaz(null); taslakCiz(); git('yeni'); };
 $('n-vazgec').onclick = () => { yukleme?.iptal(); birak(); git(donus); };
 $('sec').onclick = () => $('n-dosya').click();
 $('n-dosya').onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) dosyaSec(l); };
@@ -271,7 +272,7 @@ const dosyaSec = l => {
   bu.ml = bu.adresler.map(a => {
     const m = document.createElement(vid ? 'video' : 'img');
     m.onerror = () => { if (yeni === bu) { birak(); yeniHata(l.length > 1 ? 'Fotoğraflardan biri açılamadı, yeniden seç' : 'Bu dosya açılamadı, başka bir tane dene'); } };
-    if (vid) { m.muted = m.playsInline = true; m.preload = 'auto'; m.onloadeddata = async () => { m.onloadeddata = null; bu.kapak = await kapakAl(m); if (yeni === bu && isFinite(m.duration) && !yukleme) { bu.hazir = true; $('n-kapak').value = 0; yeniCiz(); } }; }
+    if (vid) { m.muted = m.playsInline = true; m.preload = 'auto'; m.onloadeddata = async () => { m.onloadeddata = null; bu.kapak = await kapakAl(m); if (yeni === bu && isFinite(m.duration) && !yukleme) { bu.hazir = true; $('n-kapak').value = 0; yeniCiz(); kapakOn(); } }; }
     m.src = a; return m;
   });
   bu.m = bu.ml[0]; const cok = l.length > 1; $('oniz').classList.toggle('cok', cok);
@@ -280,9 +281,32 @@ const dosyaSec = l => {
 };
 $('n-kapak').oninput = () => {
   const y = yeni; if (!y?.hazir || yukleme) return; const m = y.m;
-  m.onseeked = async () => { try { const b = await jpeg(m, m.videoWidth, m.videoHeight, 640); if (yeni === y) y.kapak = b; } catch (e) {} };
+  m.onseeked = async () => { try { const b = await jpeg(m, m.videoWidth, m.videoHeight, 640); if (yeni === y) { y.kapak = b; kapakOn(); } } catch (e) {} };
   m.currentTime = Math.min($('n-kapak').value / 1000 * m.duration, m.duration - .05);
 };
+// Kapağın üstüne yazı çizer. Izgarada ortadan 3:4 kesildiği için yazı o alana sığdırılır
+const kapakResmi = b => new Promise((ok, no) => { const m = new Image(), u = URL.createObjectURL(b); m.onload = () => { URL.revokeObjectURL(u); ok(m); }; m.onerror = () => { URL.revokeObjectURL(u); no(new Error('kapak')); }; m.src = u; });
+const kapakYazi = (x, w, h, metin) => {
+  const en = Math.min(w, h * .75), EN = en * .86; let boy = en * .17, satir = [];
+  for (; boy > en * .07; boy *= .92) {
+    x.font = '700 ' + boy + 'px Outfit, system-ui, sans-serif'; satir = []; let s = '';
+    for (const k of metin.split(/\s+/)) { const y = s ? s + ' ' + k : k; if (s && x.measureText(y).width > EN) { satir.push(s); s = k; } else s = y; } satir.push(s);
+    if (satir.length <= 3 && satir.every(s => x.measureText(s).width <= EN)) break;
+  }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = boy * .22; x.strokeStyle = '#000c'; x.fillStyle = '#fff';
+  satir.forEach((s, n) => { const y = h / 2 + (n - (satir.length - 1) / 2) * boy * 1.2; x.strokeText(s, w / 2, y, EN); x.fillText(s, w / 2, y, EN); });
+};
+const kapakSon = async (b, metin) => { // paylaşılacak kapak
+  if (!b || !metin) return b; const m = await kapakResmi(b), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = m.naturalWidth; c.height = m.naturalHeight;
+  await document.fonts?.load('700 50px Outfit').catch(() => {}); x.drawImage(m, 0, 0); kapakYazi(x, c.width, c.height, metin); return new Promise(ok => c.toBlob(y => ok(y || b), 'image/jpeg', .88));
+};
+let konNo = 0;
+const kapakOn = async () => { // seçerken görünen küçük önizleme
+  const no = ++konNo, b = yeni?.kapak; if (!b) return; let m; try { m = await kapakResmi(b); } catch (e) { return; } if (no !== konNo) return;
+  const c = $('n-kon'), x = c.getContext('2d'), o = Math.max(270 / m.naturalWidth, 360 / m.naturalHeight), w = m.naturalWidth * o, h = m.naturalHeight * o, t = $('n-kyazi').value.trim(); c.width = 270; c.height = 360;
+  x.translate((270 - w) / 2, (360 - h) / 2); x.drawImage(m, 0, 0, w, h); if (t) kapakYazi(x, w, h, t);
+};
+$('n-kyazi').oninput = kapakOn;
 const ilerle = y => { $('cubuk').hidden = false; $('cubuk').firstElementChild.style.width = y + '%'; $('cubuk').setAttribute('aria-valuenow', y); $('n-gonder').textContent = 'Yükleniyor %' + y; };
 // Anket alanları: ilk kutu soru, sonrakiler seçenekler
 const anketYaz = l => { document.querySelectorAll('.an').forEach((i, n) => { i.value = l?.[n] || ''; }); $('n-anket').hidden = !l; $('n-anketac').hidden = !!l; };
@@ -345,7 +369,7 @@ const taslakCiz = async () => {
     ac.append(el('span', '', t.yazi || 'Açıklama yok'), el('small', '', (t.dosyalar[0].tur.startsWith('video/') ? 'Video' : t.dosyalar.length + ' fotoğraf') + ' · ' + once(t.zaman)));
     ac.onclick = () => {
       dosyaSec(t.dosyalar.map(x => new File([x.veri], x.ad, { type: x.tur }))); if (!yeni) return;
-      taslakAcik = t.id; $('n-yazi').value = t.yazi; $('n-yazi').oninput(); etiketler = [...t.etiketler]; etkCiz(); anketYaz(t.anket);
+      taslakAcik = t.id; $('n-yazi').value = t.yazi; $('n-yazi').oninput(); etiketler = [...t.etiketler]; etkCiz(); anketYaz(t.anket); $('n-kyazi').value = t.kyazi || '';
     };
     sil.onclick = () => soru('Taslak silinsin mi?', '', [['Sil', async () => { await taslakSil(t.id); taslakCiz(); }, 1]]);
     s.append(m, ac, sil); return s;
@@ -358,7 +382,7 @@ $('n-taslak').onclick = async e => {
     const l = await taslaklar(); if (l.length >= 5 && !l.some(x => x.id === taslakAcik)) { yeniHata('En fazla 5 taslak saklanır. Önce eskilerden birini sil'); return; }
     const kapak = y.vid ? y.kapak : await jpeg(y.m, y.m.naturalWidth, y.m.naturalHeight, 320).catch(() => null);
     const dosyalar = await Promise.all(y.dosyalar.map(async d => ({ ad: d.name, tur: d.type, veri: await d.arrayBuffer() })));
-    const t = { id: taslakAcik || crypto.randomUUID(), sahip: ben.id, zaman: Date.now(), yazi: $('n-yazi').value.trim(), etiketler: [...etiketler], anket: $('n-anket').hidden ? null : [...document.querySelectorAll('.an')].map(i => i.value), kapak: kapak ? await kapak.arrayBuffer() : null, dosyalar };
+    const t = { id: taslakAcik || crypto.randomUUID(), sahip: ben.id, zaman: Date.now(), yazi: $('n-yazi').value.trim(), etiketler: [...etiketler], kyazi: $('n-kyazi').value, anket: $('n-anket').hidden ? null : [...document.querySelectorAll('.an')].map(i => i.value), kapak: kapak ? await kapak.arrayBuffer() : null, dosyalar };
     await taslakIs('readwrite', d => d.put(t));
     if (yeni !== y) return; not('Taslağa kaydedildi'); birak(); git(donus);
   } catch (x) { yeniHata('Taslak kaydedilemedi, cihazda yer kalmamış olabilir'); }
@@ -833,9 +857,20 @@ const araYap = async () => {
     kutu.replaceChildren(...ek);
   } catch (x) { if (no === araNo) $('a-sonuc').replaceChildren(el('p', 'bos', cevir(x))); }
 };
-const araAc = q => { $('a-q').value = q; $('a-sonuc').replaceChildren(el('p', 'bos', 'Aranıyor…')); git('ara'); araYap(); };
+// Son aramalar yalnızca bu cihazda durur. Yarım yazılanlar değil, sonuca basılan ya da Ara'ya basılan kelimeler saklanır
+const GEC = () => 'movra-arama-' + ben.id, gecOku = () => { try { const l = JSON.parse(localStorage.getItem(GEC())); return Array.isArray(l) ? l.filter(x => typeof x === 'string').slice(0, 8) : []; } catch (e) { return []; } };
+const gecYaz = l => { try { if (l.length) localStorage.setItem(GEC(), JSON.stringify(l)); else localStorage.removeItem(GEC()); } catch (e) {} };
+const gecEkle = q => { q = q.trim().slice(0, 40); if (q.length > 1) gecYaz([q, ...gecOku().filter(x => x.toLocaleLowerCase('tr') !== q.toLocaleLowerCase('tr'))].slice(0, 8)); };
+const gecCiz = () => {
+  const l = $('a-q').value.trim() ? [] : gecOku(), kutu = $('a-gec'); kutu.hidden = !l.length; if (!l.length) return kutu.replaceChildren();
+  const ub = el('div', 'ub'), t = el('button', 'l', 'Temizle'); t.onclick = () => { gecYaz([]); gecCiz(); }; ub.append(el('h1', '', 'Son aramalar'), t);
+  kutu.replaceChildren(ub, ...l.map(q => { const d = el('div', 'gs'), b = el('button', '', q), x = el('button', '', '×'); x.setAttribute('aria-label', q + ' aramasını sil'); b.onclick = () => { gecEkle(q); araAc(q); }; x.onclick = () => { gecYaz(gecOku().filter(y => y !== q)); gecCiz(); }; d.append(b, x); return d; }));
+};
+$('a-sonuc').addEventListener('click', e => { if (e.target.closest('button') && $('a-q').value.trim()) gecEkle($('a-q').value); }, true);
+$('a-q').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { gecEkle($('a-q').value); $('a-q').blur(); } };
+const araAc = q => { if (q[0] === '#') gecEkle(q); $('a-q').value = q; gecCiz(); $('a-sonuc').replaceChildren(el('p', 'bos', 'Aranıyor…')); git('ara'); araYap(); };
 $('m-ara').onclick = () => { gecmis = []; araAc(''); };
-$('a-q').oninput = () => { clearTimeout(araSaat); araSaat = setTimeout(araYap, 300); };
+$('a-q').oninput = () => { gecCiz(); clearTimeout(araSaat); araSaat = setTimeout(araYap, 300); };
 
 // Bildirimler
 const HABER = { takip: 'seni takip etmeye başladı', paylasim: 'yeni bir paylaşım yaptı', begeni: 'paylaşımını beğendi', yorum: 'yorum yaptı', yanit: 'yorumuna yanıt verdi', yorum_begeni: 'yorumunu beğendi', bahset: 'senden bahsetti', kabul: 'takip isteğini kabul etti' };
@@ -1363,7 +1398,7 @@ const GONDER = {
     const kontrol = () => { if (bu.bitti) throw new Error('iptal'); };
     $('oniz').lastElementChild.disabled = true;
     try {
-      let dosya = y.d, tur = y.d.type, kapak = y.kapak;
+      let dosya = y.d, tur = y.d.type, kapak = y.vid ? await kapakSon(y.kapak, $('n-kyazi').value.trim()).catch(() => y.kapak) : y.kapak;
       if (y.vid) { if (kapak === undefined) kapak = await kapakAl(y.m); } else {
         const w = y.m.naturalWidth, h = y.m.naturalHeight; // fotoğraf küçültülür, konum bilgisi silinir
         dosya = await jpeg(y.m, w, h, 1920); kapak = await jpeg(y.m, w, h, 640); tur = 'image/jpeg';
@@ -1390,6 +1425,7 @@ const GONDER = {
     if (adYap($('x-ad').value).replace(/^@/, '') !== ben.kullanici_adi) return alanHata($('x-ad'), 'Kullanıcı adın bu değil');
     await dosyalariSil('paylasim'); await dosyalariSil('profil'); await dosyalariSil('hikaye'); await dosyalariSil('mesaj');
     await taslaklar().then(l => Promise.all(l.map(t => taslakSil(t.id)))).catch(() => {});
+    gecYaz([]);
     await dene(sb.rpc('hesabimi_sil')); await telKapat().catch(() => {});
     await sb.auth.signOut({ scope: 'local' });
     sonuc('Hesabın silindi', 'Movra\'daki bütün bilgilerin kaldırıldı.');
@@ -1413,14 +1449,14 @@ const GONDER = {
 
 document.querySelectorAll('form:not(#y-form):not(#h-form)').forEach(f => f.onsubmit = async e => {
   e.preventDefault();
-  const kotu = [...f.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=range]):not(.an)')].filter(i => !bak(i));
+  const kotu = [...f.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=range]):not(.an):not(.sb)')].filter(i => !bak(i));
   if (kotu.length) return kotu[0].focus();
   const b = f.querySelector('button.b:not([type=button])'), h = f.querySelector('.hata'), yazi = b.textContent;
   h.textContent = ''; b.disabled = true; b.textContent = 'Bekle…';
   try { await GONDER[f.id](); } catch (x) { h.textContent = cevir(x); }
   b.disabled = f.id === 'yeni' && !yeni; b.textContent = yazi;
 });
-document.querySelectorAll('form:not(#y-form):not(#h-form) input:not([type=range]):not(.an)').forEach(i => i.oninput = () => { if (i.getAttribute('aria-invalid') === 'true') bak(i); });
+document.querySelectorAll('form:not(#y-form):not(#h-form) input:not([type=range]):not(.an):not(.sb)').forEach(i => i.oninput = () => { if (i.getAttribute('aria-invalid') === 'true') bak(i); });
 document.querySelectorAll('[data-gkutu]').forEach(k => k.hidden = !GOOGLE_ACIK);
 document.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;

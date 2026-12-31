@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="26">
+<meta name="surum" content="27">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
@@ -198,6 +198,9 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
 .me.mf{padding:4px 4px 6px}.me.mf img,.me.mf .bk{display:block;width:210px;height:260px;border-radius:15px;object-fit:cover;background:#17151c}.me.mf small{padding:0 8px}
 #buyuk{position:fixed;inset:0;z-index:5;background:#000;display:grid;place-items:center}#buyuk[hidden]{display:none}#buyuk img{max-width:100%;max-height:100vh;max-height:100dvh}#buyuk div{position:absolute;top:calc(8px + var(--ust));right:8px;display:flex;gap:8px}#buyuk button{width:44px;height:44px;border-radius:50%;background:#000a;display:grid;place-items:center;font-size:30px;line-height:1}#buyuk svg{width:26px;height:26px;fill:#fff}
 .gon{display:block;max-width:100%;max-height:46vh;margin:0 auto 6px;border-radius:14px}#d-turler .ackapa{border-top:1px solid #2c2934}#d-turler p{margin:8px 0;font-size:14px}
+/* Kapak yazısı ve arama geçmişi */
+.ky{display:flex;gap:14px;align-items:flex-start;margin-top:6px}.ky canvas{flex:none;width:90px;height:120px;border-radius:12px;background:#17151c}.ky>div{flex:1;min-width:0}.ky label{margin-top:0}.ky div>small{display:block;margin-top:6px;color:var(--soft);font-size:13px}
+#a-gec{padding:6px 16px 0}#a-gec[hidden]{display:none}#a-gec .ub{display:flex;justify-content:space-between;align-items:center}#a-gec h1{margin:0;font-size:18px}.gs{display:flex;align-items:center}.gs button:first-child{flex:1;min-width:0;min-height:44px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gs button:last-child{flex:none;width:44px;height:44px;font-size:24px;color:var(--soft)}
 /* iPhone ana ekran uygulamasında saatin altındaki şerit bulanık çizilir, içerik onun altından başlar */
 :root{--ust:0px}:root.iosapp{--ust:26px}
 #ev,#bil,#ayar,#tlist,#ista,#yazi{padding-top:var(--ust)}#duz,#yeni,#hsil,#pduz{padding-top:calc(14px + var(--ust))}.kutu{padding-top:calc(12px + var(--ust))}#soh header{padding-top:calc(8px + var(--ust))}#a-sek{top:calc(6px + var(--ust))}#a-geri{top:calc(10px + var(--ust))}.v::before{height:calc(110px + var(--ust))}
@@ -275,7 +278,7 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
   <button type="button" id="sec"><span>+</span><b>Video ya da fotoğraf seç</b><small>Bir video ya da en fazla 10 fotoğraf</small></button>
   <button type="button" class="b s" id="n-yaziac">Yazı paylaş</button>
   <div id="oniz" hidden></div>
-  <div id="kpk" hidden><label for="n-kapak">Kapak karesi <small>kaydırarak seç</small></label><input type="range" id="n-kapak" min="0" max="1000" value="0"></div>
+  <div id="kpk" hidden><label for="n-kapak">Kapak karesi <small>kaydırarak seç</small></label><input type="range" id="n-kapak" min="0" max="1000" value="0"><div class="ky"><canvas id="n-kon" role="img" aria-label="Kapak önizlemesi"></canvas><div><label for="n-kyazi">Kapak yazısı <small>istersen</small></label><input id="n-kyazi" class="sb" maxlength="40" autocomplete="off" placeholder="Örneğin tatil günlüğüm"><small>Profilinde ve aramada kapağın üstünde görünür. Paylaşınca değişmez.</small></div></div></div>
   <label for="n-yazi">Açıklama <small id="n-say">0/150</small></label><textarea id="n-yazi" rows="2" maxlength="150"></textarea>
   <label for="n-etk">Etiketler <small>en fazla 5</small></label><div class="eg"><input id="n-etk" maxlength="25" autocomplete="off" autocapitalize="none" placeholder="Örneğin gezi"><button type="button" id="n-ekle">Ekle</button></div><div class="h"></div>
   <div id="n-liste"></div>
@@ -292,6 +295,7 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
 
 <section id="ara" hidden>
   <div class="kutu"><input id="a-q" type="search" autocomplete="off" autocapitalize="none" maxlength="40" placeholder="Kişi, video ya da #etiket ara" aria-label="Kişi, video ya da etiket ara"></div>
+  <div id="a-gec" hidden></div>
   <div id="a-sonuc"></div>
 </section>
 
@@ -387,7 +391,7 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
   <div class="kart"><h2>Gizlilik</h2><label class="ackapa" for="d-gizli"><span>Gizli hesap<small>Paylaşımlarını sadece onayladığın takipçiler görür</small></span><input type="checkbox" id="d-gizli"></label></div>
   <div class="kart"><h2>Engellediklerin</h2><div id="d-engel"></div></div>
   <div class="kart"><h2>Hesap</h2><button class="sat" data-duzenle>Profili düzenle</button><button class="sat" id="p-cik" data-cik>Çıkış yap</button><button class="sat kir" id="d-sil">Hesabımı sil</button></div>
-  <p class="bos" style="padding-top:20px;font-size:14px">Movra kapalı test, sürüm 26</p>
+  <p class="bos" style="padding-top:20px;font-size:14px">Movra kapalı test, sürüm 27</p>
 </section>
 
 <form id="hsil" novalidate hidden>
@@ -401,8 +405,8 @@ input[type=range]{appearance:none;height:44px;padding:0;background:none;border-r
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=26"></script>
-<script src="tus.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="supabase.js?v=27"></script>
+<script src="tus.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
