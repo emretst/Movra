@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '31';
+const SURUM = '32';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 // Gönderilen profil bağlantısı (?u=isim)
@@ -1034,7 +1034,7 @@ const mesajKutusu = async () => {
 let sohK = null, sohResim = '', sohSaat = 0, mesajlar = [], dahaEski = false, sohNo = 0;
 const boyut = () => { if (simdi === 'soh' && window.visualViewport) { $('soh').style.height = visualViewport.height + 'px'; scrollTo(0, 0); } };
 window.visualViewport?.addEventListener('resize', () => { const l = $('h-liste'), son = l.scrollHeight - l.scrollTop - l.clientHeight < 80; boyut(); if (son) l.scrollTop = l.scrollHeight; });
-function sohKapat() { if (!sohK) return; sohNo++; clearInterval(sohSaat); sohK = null; mesajlar = []; sohPay = {}; sohFoto = {}; buyukKapat(); $('h-liste').replaceChildren(); }
+function sohKapat() { if (!sohK) return; kayitBitir(true); sesDur(); sohNo++; clearInterval(sohSaat); sohK = null; mesajlar = []; sohPay = {}; sohFoto = {}; buyukKapat(); $('h-liste').replaceChildren(); }
 const saat = t => new Date(t).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' });
 const gun = t => new Date(t).toLocaleDateString('tr', { day: 'numeric', month: 'long', year: 'numeric' });
 // Mesajla gelen paylaşımlar: numarası -> { p, kapak }, görülemiyorsa null
@@ -1042,8 +1042,55 @@ let sohPay = {};
 // Sohbetteki fotoğraflar: adresleri bir kez alınır, açılamayan boş kutu kalır
 let sohFoto = {}, buyukM = null;
 const FOTO = 'Fotoğraf';
+// Sesli mesaj dinleme: tek oynatıcı, aynı anda bir ses
+const sesOyn = new Audio(); let sesCal = null;
+const OYNA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500z"/></svg>', DURAK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.500h4.200v15H6zM13.800 4.500H18v15h-4.200z"/></svg>';
+const dkYaz = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+const sesYer = () => { const b = $('h-liste').querySelector('[data-ses="' + sesCal + '"]'), m = mesajlar.find(x => x.id === sesCal); if (!b || !m) return; b.querySelector('.ct i').style.width = Math.min(100, sesOyn.currentTime / m.ses_sure * 100) + '%'; const d = b.querySelector('.oy'); d.innerHTML = sesOyn.paused ? OYNA : DURAK; d.setAttribute('aria-label', sesOyn.paused ? 'Sesli mesajı dinle' : 'Durdur'); };
+function sesDur() { const e = sesCal; sesOyn.pause(); if (e) { sesOyn.currentTime = 0; sesYer(); } sesCal = null; }
+sesOyn.ontimeupdate = sesOyn.onplay = sesOyn.onpause = sesYer; sesOyn.onended = sesDur;
+const sesCiz = (b, m) => {
+  b.classList.add('sm2'); b.dataset.ses = m.id; const oy = el('button', 'oy'), c = el('div', 'ct'), n = el('button'); c.append(el('i')); oy.innerHTML = OYNA; oy.setAttribute('aria-label', 'Sesli mesajı dinle'); n.innerHTML = NOKTA; n.setAttribute('aria-label', 'Mesaj seçenekleri'); n.onclick = () => mesajSor(m);
+  oy.onclick = () => {
+    if (sesCal === m.id) return sesOyn.paused ? sesOyn.play().catch(() => {}) : sesOyn.pause();
+    if (!sohFoto[m.ses]) return not('Ses yükleniyor, biraz sonra tekrar bas'); sesDur(); sesCal = m.id; sesOyn.src = sohFoto[m.ses]; sesOyn.play().catch(e => { if (sesCal === m.id && e.name !== 'AbortError') { sesCal = null; not('Bu ses bu cihazda açılamadı'); } });
+  };
+  const orta = el('div'); orta.append(c, el('small', '', dkYaz(m.ses_sure))); b.append(oy, orta, n); if (sesCal === m.id) queueMicrotask(sesYer);
+};
+// Sesli mesaj kaydetme
+const SESTUR = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'], EN_SES = 120;
+let sesK = null;
+const sesVar = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && SESTUR.some(t => MediaRecorder.isTypeSupported(t));
+const kayitCiz = () => { const k = sesK; $('h-kayit').hidden = !k; $('h-form').hidden = !!k || !$('h-kapali').hidden; if (!k) return; $('h-kayit').classList.toggle('durdu', !!k.blob); $('k-sure').textContent = dkYaz(k.sure); $('k-not').textContent = k.gidiyor ? 'Gönderiliyor' : k.blob ? 'Kayıt durdu' : 'Kaydediliyor'; $('k-yolla').disabled = !!k.gidiyor || k.sure < 1; };
+function kayitBitir(sil) { // sil: kaydı at
+  const k = sesK; if (!k) return; clearInterval(k.saat); if (sil) sesK = null;
+  if (k.r.state !== 'inactive') k.r.stop(); k.akis2.getTracks().forEach(t => t.stop()); if (sil) kayitCiz();
+}
+$('h-mik').onclick = async () => {
+  if (sesK || !sohK) return; if (!sesVar()) return not('Bu tarayıcı ses kaydedemiyor'); const no = sohNo; $('h-mik').disabled = true; sesDur();
+  let a; try { a = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return not(e.name === 'NotAllowedError' ? 'Mikrofon izni kapalı. Tarayıcı ayarlarından Movra için aç' : 'Mikrofon açılamadı'); } finally { $('h-mik').disabled = false; }
+  if (no !== sohNo) return a.getTracks().forEach(t => t.stop());
+  const tur = SESTUR.find(t => MediaRecorder.isTypeSupported(t)); let r; try { r = new MediaRecorder(a, { mimeType: tur, audioBitsPerSecond: 48000 }); } catch (e) { a.getTracks().forEach(t => t.stop()); return not('Bu tarayıcı ses kaydedemiyor'); }
+  const k = sesK = { r, akis2: a, parca: [], bas: Date.now(), sure: 0, blob: null, bitti: null };
+  r.ondataavailable = e => { if (e.data.size) k.parca.push(e.data); };
+  k.bitti = new Promise(ok => { r.onstop = () => { clearInterval(k.saat); a.getTracks().forEach(t => t.stop()); k.blob = new Blob(k.parca, { type: (r.mimeType || tur).split(';')[0] }); ok(); if (sesK === k) kayitCiz(); }; });
+  r.start(1000); k.saat = setInterval(() => { k.sure = Math.min(EN_SES, (Date.now() - k.bas) / 1000); if (k.sure >= EN_SES) kayitBitir(false); kayitCiz(); }, 200); kayitCiz(); $('k-iptal').focus({ preventScroll: true });
+};
+$('k-iptal').onclick = () => kayitBitir(true);
+$('k-yolla').onclick = async () => {
+  const k = sesK, kisi = sohK, no = sohNo; if (!k || k.gidiyor || k.sure < 1) return; k.gidiyor = true; kayitBitir(false); kayitCiz(); await k.bitti; if (sesK !== k) return;
+  const depo = sb.storage.from('mesaj'), tur = k.blob.type, yol = ben.id + '/' + crypto.randomUUID() + (tur === 'audio/mp4' ? '.m4a' : tur === 'audio/ogg' ? '.ogg' : '.webm'); let kondu = false;
+  try {
+    if (!k.blob.size) throw new Error('bos'); await dene(depo.upload(yol, k.blob, { contentType: tur, cacheControl: '86400' })); kondu = true; if (sesK !== k) throw new Error('iptal');
+    const { data, error } = await sb.from('mesajlar').insert({ alan: kisi.id, metin: 'Sesli mesaj', ses: yol, ses_sure: Math.max(1, Math.min(EN_SES, Math.round(k.sure))) }).select().single(); if (error) throw error;
+    if (sesK === k) { sesK = null; kayitCiz(); } if (no !== sohNo) return; mesajlar.push(data); sohFoto[yol] = URL.createObjectURL(k.blob); sohCiz(); $('h-liste').scrollTop = $('h-liste').scrollHeight;
+  } catch (e) {
+    if (kondu) depo.remove([yol]).catch(() => {}); if (sesK !== k) return; k.gidiyor = false;
+    if (e.code === '42501') { sesK = null; $('h-kapali').hidden = false; } else not('Ses gönderilemedi, tekrar dene'); kayitCiz();
+  }
+};
 const sohFotoAl = async () => {
-  const l = mesajlar.map(m => m.foto).filter(f => f && !(f in sohFoto)), no = sohNo; if (!l.length) return; l.forEach(f => { sohFoto[f] = ''; });
+  const l = mesajlar.map(m => m.foto || m.ses).filter(f => f && !(f in sohFoto)), no = sohNo; if (!l.length) return; l.forEach(f => { sohFoto[f] = ''; });
   try { const a = await imzala('mesaj', l); if (no === sohNo) { Object.assign(sohFoto, a); sohYerinde(); } } catch (e) { if (no === sohNo) l.forEach(f => { delete sohFoto[f]; }); }
 };
 const buyukAc = m => { if (!sohFoto[m.foto]) return mesajSor(m); buyukM = m; $('buyuk').firstElementChild.src = sohFoto[m.foto]; $('buyuk').hidden = false; $('k-kapat').focus({ preventScroll: true }); };
@@ -1095,9 +1142,9 @@ const mesajSor = m => {
 // Yazışmayı kaydırma yerini bozmadan yeniden çizer
 const sohYerinde = () => { const l = $('h-liste'), altta = l.scrollHeight - l.scrollTop - l.clientHeight < 80, y = l.scrollTop; sohCiz(); l.scrollTop = altta ? l.scrollHeight : y; };
 const mesajSec = m => soru(m.gonderen === ben.id ? 'Mesajın' : 'Mesaj', m.metin.length > 120 ? m.metin.slice(0, 120) + '…' : m.metin, [
-  ...m.foto ? [] : [['Kopyala', async () => { try { await navigator.clipboard.writeText(m.metin); not('Mesaj kopyalandı'); } catch (e) { not('Kopyalanamadı'); } }]],
+  ...m.foto || m.ses ? [] : [['Kopyala', async () => { try { await navigator.clipboard.writeText(m.metin); not('Mesaj kopyalandı'); } catch (e) { not('Kopyalanamadı'); } }]],
   m.gonderen === ben.id
-    ? ['İkimizden de sil', async () => { await dene(sb.from('mesajlar').delete().eq('id', m.id)); if (m.foto) { sb.storage.from('mesaj').remove([m.foto]).catch(() => {}); buyukKapat(); } mesajlar = mesajlar.filter(x => x.id !== m.id); if (sohK) sohCiz(); }, 1]
+    ? ['İkimizden de sil', async () => { await dene(sb.from('mesajlar').delete().eq('id', m.id)); if (m.foto || m.ses) { sb.storage.from('mesaj').remove([m.foto || m.ses]).catch(() => {}); buyukKapat(); if (sesCal === m.id) sesDur(); } mesajlar = mesajlar.filter(x => x.id !== m.id); if (sohK) sohCiz(); }, 1]
     : ['Şikayet et', () => sikayetSor('mesaj', m.id)]
 ]);
 const sohCiz = () => {
@@ -1114,9 +1161,10 @@ const sohCiz = () => {
       ek.push(t);
     }
     if (m.hikaye) ek.push(el('p', 'hyn' + benim, benim ? 'Hikayesine yanıt verdin' : 'Hikayene yanıt verdi'));
-    const b = el('button', 'me' + benim, m.paylasim && g2 === null ? 'Bu paylaşım sana açık değil' : m.foto ? '' : m.metin);
+    const b = el(m.ses ? 'div' : 'button', 'me' + benim, m.ses ? '' : m.paylasim && g2 === null ? 'Bu paylaşım sana açık değil' : m.foto ? '' : m.metin);
     if (m.foto) { const f = sohFoto[m.foto] ? new Image() : el('span', 'bk'); b.classList.add('mf'); b.setAttribute('aria-label', 'Fotoğrafı büyüt, ' + saat(m.olusturma)); if (sohFoto[m.foto]) { f.alt = ''; f.src = sohFoto[m.foto]; } b.append(f); }
-    b.append(el('small', '', saat(m.olusturma))); b.onclick = () => m.foto ? buyukAc(m) : mesajSor(m); ek.push(b);
+    if (m.ses) sesCiz(b, m);
+    b.append(el('small', '', saat(m.olusturma))); if (m.ses) ek.push(b); else b.onclick = () => m.foto ? buyukAc(m) : mesajSor(m); if (!m.ses) ek.push(b);
     const tp = [...new Set([m.tepki_g, m.tepki_a].filter(Boolean))].join(''); if (tp) { b.classList.add('tpl'); b.append(el('span', 'tp', tp)); }
     if (m === sonBenim && m.okundu) ek.push(el('p', 'gor', 'Görüldü'));
   }
@@ -1151,7 +1199,7 @@ const sohBak = async () => {
     if (degisti) sohYerinde();
   } catch (e) {} finally { bakiyor = false; }
 };
-const metinBoy = () => { const m = $('h-metin'); m.style.height = 'auto'; m.style.height = Math.min(120, m.scrollHeight) + 'px'; $('h-yolla').disabled = !m.value.trim(); };
+const metinBoy = () => { const m = $('h-metin'); m.style.height = 'auto'; m.style.height = Math.min(120, m.scrollHeight) + 'px'; $('h-yolla').disabled = !m.value.trim(); $('h-mik').hidden = !!m.value.trim() || !sesVar(); $('h-yolla').hidden = !$('h-mik').hidden; };
 async function sohbetAc(k, resim) {
   sohKapat(); sohK = k; sohResim = resim || ''; const no = ++sohNo;
   yuzCiz($('h-kisi').firstElementChild, sohResim, k.kullanici_adi); $('h-kisi').querySelector('b').textContent = '@' + k.kullanici_adi;
@@ -1423,6 +1471,7 @@ const cihazAdi = u => {
   const t = /CriOS|Chrome/.test(u) && !/Edg|OPR|SamsungBrowser/.test(u) ? 'Chrome' : /Edg/.test(u) ? 'Edge' : /OPR/.test(u) ? 'Opera' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : ''; return c + (t ? ', ' + t : '');
 };
 const NOTLAR = [
+  ['32', ['Sesli mesaj']],
   ['31', ['Çalma listeleri', 'Profile en fazla 3 paylaşım sabitleme']],
   ['30', ['Paylaşımı ileri tarihe planlama', 'Profile bağlantı ekleme']],
   ['29', ['Çevrimiçi görünme', 'Hikayelere mesajla yanıt verme']],

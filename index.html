@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="31">
+<meta name="surum" content="32">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
@@ -224,6 +224,10 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
 #ol-ad{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#o-nokta{text-align:right}#oynl #o-nokta[hidden]{display:block;visibility:hidden}
 .iz .sab{position:absolute;left:6px;top:6px;right:auto;bottom:auto;padding:2px 8px;border-radius:10px;background:var(--mor);font-size:12px;font-weight:600;text-shadow:none}
 #soru>div{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px);overflow-y:auto}
+/* Sesli mesaj */
+#h-mik{flex:none;width:46px;height:46px;border-radius:50%;background:#2a2732;display:grid;place-items:center}#h-mik svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}#h-mik[hidden],#h-yolla[hidden]{display:none}
+#h-kayit{display:flex;align-items:center;gap:12px;padding:10px 12px calc(10px + var(--alt));border-top:1px solid #2c2934;min-height:67px}#h-kayit[hidden]{display:none}#h-kayit span{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-variant-numeric:tabular-nums}#h-kayit small{color:var(--soft)}#h-kayit i{width:11px;height:11px;border-radius:50%;background:#ff4d5e;animation:yan 1s infinite alternate}@keyframes yan{to{opacity:.25}}#h-kayit.durdu i{display:none}#k-yolla{height:46px;padding:0 20px;border-radius:23px;background:var(--mor);font-weight:600}#k-yolla:disabled{opacity:.5}
+.me.sm2{display:grid;grid-template-columns:44px 130px 40px;align-items:center;column-gap:6px;padding:4px 4px 4px 6px}.sm2 button{width:44px;height:44px;display:grid;place-items:center}.sm2 svg{width:24px;height:24px;fill:#fff}.sm2 .ct{height:4px;border-radius:2px;background:#fff5;overflow:hidden}.sm2 .ct i{display:block;height:100%;width:0;background:#fff}.sm2 small{margin:4px 0 0;text-align:left}.sm2>small{grid-column:1/-1;margin:0 10px 4px}.sm2.b2>small{text-align:right}.sm2 .tp{grid-column:1/-1}
 /* iPhone ana ekran uygulamasında saatin altındaki şerit bulanık çizilir, içerik onun altından başlar */
 :root{--ust:0px}:root.iosapp{--ust:26px}
 #ev,#bil,#ayar,#tlist,#ista,#yazi,#ayr2,#oynl{padding-top:var(--ust)}#duz,#yeni,#hsil,#pduz{padding-top:calc(14px + var(--ust))}.kutu{padding-top:calc(12px + var(--ust))}#soh header{padding-top:calc(8px + var(--ust))}#a-sek{top:calc(6px + var(--ust))}#a-geri{top:calc(10px + var(--ust))}.v::before{height:calc(110px + var(--ust))}
@@ -344,7 +348,8 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
   <header><button class="l" id="h-geri">‹ Geri</button><button id="h-kisi"><span class="yuz"></span><span class="hk2"><small id="h-son" hidden></small><b></b></span></button></header>
   <div id="h-liste" role="log" aria-label="Mesajlar"></div>
   <p id="h-kapali" hidden>Yazışmak için birbirinizi takip etmelisiniz.</p>
-  <form id="h-form"><input type="file" id="h-dosya" accept="image/*" hidden><button type="button" id="h-foto" aria-label="Fotoğraf gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 17l5.500-5.500 4 4L16 12l5 5"/><circle cx="16.500" cy="8.800" r="1.200"/></svg></button><textarea id="h-metin" rows="1" maxlength="1000" placeholder="Mesaj yaz" aria-label="Mesaj yaz"></textarea><button id="h-yolla" disabled>Gönder</button></form>
+  <form id="h-form"><input type="file" id="h-dosya" accept="image/*" hidden><button type="button" id="h-foto" aria-label="Fotoğraf gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 17l5.500-5.500 4 4L16 12l5 5"/><circle cx="16.500" cy="8.800" r="1.200"/></svg></button><textarea id="h-metin" rows="1" maxlength="1000" placeholder="Mesaj yaz" aria-label="Mesaj yaz"></textarea><button type="button" id="h-mik" aria-label="Sesli mesaj kaydet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.500" y="2.500" width="7" height="12" rx="3.500"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500v3"/></svg></button><button id="h-yolla" disabled>Gönder</button></form>
+  <div id="h-kayit" hidden><button class="l" id="k-iptal">Vazgeç</button><span role="timer"><i></i><b id="k-sure">0:00</b><small id="k-not">Kaydediliyor</small></span><button id="k-yolla">Gönder</button></div>
 </section>
 <div id="buyuk" role="dialog" aria-modal="true" aria-label="Fotoğraf" hidden><img alt="Sohbetteki fotoğraf"><div><button id="k-nokta" aria-label="Diğer seçenekler"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="19" cy="12" r="2.200"/></svg></button><button id="k-kapat" aria-label="Kapat">×</button></div></div>
 <nav hidden>
@@ -487,8 +492,8 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=31"></script>
-<script src="tus.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="supabase.js?v=32"></script>
+<script src="tus.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
