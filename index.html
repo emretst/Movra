@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="28">
+<meta name="surum" content="29">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
@@ -210,6 +210,11 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
 .ke{display:flex;gap:10px;margin:0 16px 12px;padding:0}.ke input{flex:1;min-width:0}.ke button{flex:none;height:50px;padding:0 18px;border-radius:14px;background:#2a2732;font-weight:600}#r-ilgi .ip{padding:8px 16px}#r-ilgi .ip .l{flex:none}
 #ayr2>[data-p=sorun]>textarea,#r-yolla{width:calc(100% - 32px);margin-left:16px;margin-right:16px}
 .hafif *,.hafif *::before,.hafif *::after{animation-duration:.01s!important;transition:none!important;scroll-behavior:auto!important}.hafif .yuk .tap::before{animation-duration:2s,.01s!important}
+/* Çevrimiçi ve hikayeye yanıt */
+.hk2{display:flex;flex-direction:column-reverse;align-items:flex-start;text-align:left;line-height:1.25;min-width:0}#h-son{font-size:13px;color:var(--soft)}#h-son.acik{color:#5fdc8c}#h-son[hidden]{display:none}
+.ks .yuz.cev{position:relative;overflow:visible}.ks .yuz.cev img{border-radius:50%}.ks .yuz.cev::after{content:"";position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:#3ecf73;border:2.5px solid #000}
+#hk-form{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;gap:10px;padding:30px 12px calc(14px + env(safe-area-inset-bottom));margin:0;background:linear-gradient(transparent,#000c)}#hk-form[hidden]{display:none}#hk-form input{flex:1;min-width:0;height:46px;border-radius:23px;background:#000a;border:1px solid #fff8;user-select:text;-webkit-user-select:text}#hk-form input::placeholder{color:#e6e3ee}#hk-form button{flex:none;height:46px;padding:0 18px;border-radius:23px;background:var(--mor);font-weight:600}#hk-form button:disabled{display:none}.tut #hk-form{opacity:0}
+.hyn{align-self:flex-start;font-size:13px;color:var(--soft);padding:6px 6px 0}.hyn.b2{align-self:flex-end}
 /* iPhone ana ekran uygulamasında saatin altındaki şerit bulanık çizilir, içerik onun altından başlar */
 :root{--ust:0px}:root.iosapp{--ust:26px}
 #ev,#bil,#ayar,#tlist,#ista,#yazi,#ayr2{padding-top:var(--ust)}#duz,#yeni,#hsil,#pduz{padding-top:calc(14px + var(--ust))}.kutu{padding-top:calc(12px + var(--ust))}#soh header{padding-top:calc(8px + var(--ust))}#a-sek{top:calc(6px + var(--ust))}#a-geri{top:calc(10px + var(--ust))}.v::before{height:calc(110px + var(--ust))}
@@ -320,10 +325,11 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
   <button id="hk-geri" class="hk-yan" aria-label="Önceki hikaye"></button><button id="hk-ileri" class="hk-yan" aria-label="Sonraki hikaye"></button>
   <div id="hk-ust"><div id="hk-cizgi"></div><div class="hk-kim"><button id="hk-kisi"><span class="yuz"></span><b></b><small></small></button><button id="hk-nokta" aria-label="Diğer seçenekler"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="19" cy="12" r="2.200"/></svg></button><button id="hk-kapat" aria-label="Kapat">×</button></div></div>
   <button id="hk-bakan" hidden></button>
+  <form id="hk-form" hidden><input id="hk-yaz" class="sb" maxlength="500" autocomplete="off" aria-label="Hikayeye yanıt yaz"><button id="hk-yolla" disabled>Gönder</button></form>
 </div>
 
 <section id="soh" hidden>
-  <header><button class="l" id="h-geri">‹ Geri</button><button id="h-kisi"><span class="yuz"></span><b></b></button></header>
+  <header><button class="l" id="h-geri">‹ Geri</button><button id="h-kisi"><span class="yuz"></span><span class="hk2"><small id="h-son" hidden></small><b></b></span></button></header>
   <div id="h-liste" role="log" aria-label="Mesajlar"></div>
   <p id="h-kapali" hidden>Yazışmak için birbirinizi takip etmelisiniz.</p>
   <form id="h-form"><input type="file" id="h-dosya" accept="image/*" hidden><button type="button" id="h-foto" aria-label="Fotoğraf gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 17l5.500-5.500 4 4L16 12l5 5"/><circle cx="16.500" cy="8.800" r="1.200"/></svg></button><textarea id="h-metin" rows="1" maxlength="1000" placeholder="Mesaj yaz" aria-label="Mesaj yaz"></textarea><button id="h-yolla" disabled>Gönder</button></form>
@@ -408,6 +414,7 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
   <div class="ak">
     <label class="as ackapa" for="d-gizli"><svg class="sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/></svg><span>Gizli hesap<small>Paylaşımlarını sadece onayladığın takipçiler görür</small></span><input type="checkbox" id="d-gizli"></label>
     <label class="as ackapa" for="d-begeni"><svg class="sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C6 15.500 3 12.500 3 8.700A4.700 4.700 0 0 1 12 6.800a4.700 4.700 0 0 1 9 1.900c0 3.800-3 6.800-9 11.300z"/></svg><span>Beğendiklerimi göster<small>Profilindeki beğenilerini herkes görür</small></span><input type="checkbox" id="d-begeni"></label>
+    <label class="as ackapa" for="d-cevrim"><svg class="sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="7.500" r="4"/><path d="M3 21v-1.500a5 5 0 0 1 5-5h4a5 5 0 0 1 3.500 1.400"/><circle cx="19" cy="19" r="2.500" fill="currentColor"/></svg><span>Çevrimiçi görün<small>Birbirinizi takip ettiklerin görür. Kapatırsan sen de onları göremezsin</small></span><input type="checkbox" id="d-cevrim"></label>
     <button class="as" data-panel="engel"><svg class="sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.700 5.700l12.600 12.600"/></svg><span>Engellediklerin</span><svg class="sm okk" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500"/></svg></button>
     <button class="as" data-panel="ilgi"><svg class="sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM4 3.500l16 17"/><circle cx="12" cy="12" r="2.800"/></svg><span>İlgilenmediklerin</span><svg class="sm okk" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500"/></svg></button>
     <button class="as" data-panel="gizlilik"><svg class="sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.500h8l5 5V21.500H6zM14 2.500V8h5M9.500 13h5.500M9.500 17h5.500"/></svg><span>Gizlilik bilgisi</span><svg class="sm okk" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500"/></svg></button>
@@ -437,9 +444,9 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
   <div data-p="engel"><div class="ak ic" id="d-engel"></div></div>
   <div data-p="ilgi"><p class="ac2">Bunlar Keşfet'te çıkmaz. Geri alırsan yeniden çıkabilir.</p><div id="r-ilgi"></div></div>
   <div data-p="gizlilik"><div class="ak ic yz">
-    <h3>Neler saklanır</h3><p>Hesabın ve e-postan, profilin, paylaşımların, hikayelerin, yorumların, beğenilerin, takiplerin, mesajların, anket oyların ve hangi paylaşımları izlediğin. Bildirimleri açtıysan telefonunun bildirim adresi, açık oturumlarının cihaz ve bağlantı bilgisi de tutulur.</p>
+    <h3>Neler saklanır</h3><p>Hesabın ve e-postan, profilin, paylaşımların, hikayelerin, yorumların, beğenilerin, takiplerin, mesajların, anket oyların ve hangi paylaşımları izlediğin. Çevrimiçi görünmeyi açık tuttuysan Movra'yı en son ne zaman kullandığın. Bildirimleri açtıysan telefonunun bildirim adresi, açık oturumlarının cihaz ve bağlantı bilgisi de tutulur.</p>
     <h3>Nerede durur</h3><p>Verilerin Supabase adlı hizmetin Almanya'daki sunucularında durur. Site GitHub üzerinden yayınlanır.</p>
-    <h3>Kim görebilir</h3><p>Paylaşımlarını üyeler, hesabın gizliyse sadece takipçilerin görür. Hikayelerini takipçilerin görür. Mesajlarını diğer üyeler göremez, ama uçtan uca şifreli değildir, Movra yöneticisi teknik olarak erişebilir. Kimin izlediği ve kimin neye oy verdiği üyelere gösterilmez.</p>
+    <h3>Kim görebilir</h3><p>Paylaşımlarını üyeler, hesabın gizliyse sadece takipçilerin görür. Hikayelerini takipçilerin görür. Mesajlarını diğer üyeler göremez, ama uçtan uca şifreli değildir, Movra yöneticisi teknik olarak erişebilir. Çevrimiçi olduğunu sadece birbirinizi takip ettiklerin görür. Paylaşımlarını kimin izlediği ve kimin neye oy verdiği üyelere gösterilmez.</p>
     <h3>Sadece bu cihazda duranlar</h3><p>Taslakların, son aramaların, görmek istemediğin kelimeler ve izleme ayarların.</p>
     <h3>Silmek istersen</h3><p>Hikayelerin 24 saat sonra görünmez olur, dosyaları Movra'yı bir sonraki açışında silinir. Hesabını silersen paylaşımların, mesajların ve dosyaların da silinir. Hakkında yapılmış şikayetlerin kaydı kalabilir.</p>
   </div></div>
@@ -461,8 +468,8 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=28"></script>
-<script src="tus.js?v=28"></script>
-<script src="app.js?v=28"></script>
+<script src="supabase.js?v=29"></script>
+<script src="tus.js?v=29"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>
