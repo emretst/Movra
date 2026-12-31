@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Movra</title>
-<meta name="surum" content="29">
+<meta name="surum" content="30">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pezhjdiajhvkztptvjqk.supabase.co; media-src blob: https://pezhjdiajhvkztptvjqk.supabase.co; connect-src https://pezhjdiajhvkztptvjqk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
@@ -215,6 +215,10 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
 .ks .yuz.cev{position:relative;overflow:visible}.ks .yuz.cev img{border-radius:50%}.ks .yuz.cev::after{content:"";position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:#3ecf73;border:2.5px solid #000}
 #hk-form{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;gap:10px;padding:30px 12px calc(14px + env(safe-area-inset-bottom));margin:0;background:linear-gradient(transparent,#000c)}#hk-form[hidden]{display:none}#hk-form input{flex:1;min-width:0;height:46px;border-radius:23px;background:#000a;border:1px solid #fff8;user-select:text;-webkit-user-select:text}#hk-form input::placeholder{color:#e6e3ee}#hk-form button{flex:none;height:46px;padding:0 18px;border-radius:23px;background:var(--mor);font-weight:600}#hk-form button:disabled{display:none}.tut #hk-form{opacity:0}
 .hyn{align-self:flex-start;font-size:13px;color:var(--soft);padding:6px 6px 0}.hyn.b2{align-self:flex-end}
+/* Planlama ve bağlantı */
+#n-planac{margin-top:10px;min-height:46px}#n-planac[hidden]{display:none}#n-plan{margin-top:12px;padding:4px 14px 6px;border-radius:18px;background:#17151c}#n-plan[hidden]{display:none}#n-plan p{margin:8px 0 0;font-size:14px;color:var(--soft)}input[type=datetime-local]{color-scheme:dark;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
+#p-bag{display:block;max-width:100%;margin:2px auto 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 12px}#p-bag[hidden]{display:none}
+.iz.pl img{opacity:.45}.pln{pointer-events:auto;display:inline-block;margin-bottom:8px;padding:5px 12px;border-radius:14px;background:var(--mor);font-size:14px;font-weight:600;text-shadow:none}#soru input{margin-bottom:8px}
 /* iPhone ana ekran uygulamasında saatin altındaki şerit bulanık çizilir, içerik onun altından başlar */
 :root{--ust:0px}:root.iosapp{--ust:26px}
 #ev,#bil,#ayar,#tlist,#ista,#yazi,#ayr2{padding-top:var(--ust)}#duz,#yeni,#hsil,#pduz{padding-top:calc(14px + var(--ust))}.kutu{padding-top:calc(12px + var(--ust))}#soh header{padding-top:calc(8px + var(--ust))}#a-sek{top:calc(6px + var(--ust))}#a-geri{top:calc(10px + var(--ust))}.v::before{height:calc(110px + var(--ust))}
@@ -279,7 +283,7 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
 
 <section id="ev" hidden>
   <div class="bar"><b id="p-marka">Movra</b><button class="l" id="p-geri">‹ Geri</button><button id="p-ayar" aria-label="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h9M19 6.500h1M4 12h1M11 12h9M4 17.500h7M17 17.500h3"/><circle cx="16" cy="6.500" r="2.500"/><circle cx="8" cy="12" r="2.500"/><circle cx="14" cy="17.500" r="2.500"/></svg></button></div>
-  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><div class="say"><button id="p-tkp"><b id="p-takip">0</b>Takip</button><button id="p-tkc"><b id="p-takipci">0</b>Takipçi</button><div><b id="p-begeni">0</b>Beğeni</div></div><div class="iki"><button class="b" id="p-takipet"></button><button class="b s" id="p-mesaj">Mesaj</button><button class="b s" id="p-duzenle" data-duzenle>Profili düzenle</button><button class="b s" id="p-paylas">Paylaş</button><button class="b s" id="p-ista" aria-label="İstatistikler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg></button><button class="b s" id="p-diger" aria-label="Diğer seçenekler">⋯</button></div></div>
+  <div class="kim"><span class="yuz" id="p-yuz"></span><h1 id="p-ad"></h1><p id="p-tanit"></p><button id="p-bag" class="l" hidden></button><div class="say"><button id="p-tkp"><b id="p-takip">0</b>Takip</button><button id="p-tkc"><b id="p-takipci">0</b>Takipçi</button><div><b id="p-begeni">0</b>Beğeni</div></div><div class="iki"><button class="b" id="p-takipet"></button><button class="b s" id="p-mesaj">Mesaj</button><button class="b s" id="p-duzenle" data-duzenle>Profili düzenle</button><button class="b s" id="p-paylas">Paylaş</button><button class="b s" id="p-ista" aria-label="İstatistikler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg></button><button class="b s" id="p-diger" aria-label="Diğer seçenekler">⋯</button></div></div>
   <div class="sek" role="tablist"><button role="tab" id="s-pay">Paylaşımlar</button><button role="tab" id="s-beg"></button><button role="tab" id="s-kay">Kaydedilenler</button></div>
   <div class="giz" id="p-giz" hidden><span></span><button class="l"></button></div>
   <div class="izg" id="izgara"></div><p class="bos" id="p-bos">Yükleniyor…</p>
@@ -300,6 +304,8 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
   <div id="n-anket" hidden><label for="an-0">Anket sorusu</label><input class="an" id="an-0" maxlength="80" autocomplete="off" placeholder="Örneğin hangisi daha iyi?">
     <input class="an" maxlength="40" autocomplete="off" placeholder="1. seçenek" aria-label="1. seçenek"><input class="an" maxlength="40" autocomplete="off" placeholder="2. seçenek" aria-label="2. seçenek"><input class="an" maxlength="40" autocomplete="off" placeholder="3. seçenek (istersen)" aria-label="3. seçenek, istersen"><input class="an" maxlength="40" autocomplete="off" placeholder="4. seçenek (istersen)" aria-label="4. seçenek, istersen">
     <button type="button" class="l" id="n-ankets">Anketi kaldır</button></div>
+  <button type="button" class="b s" id="n-planac">Planla</button>
+  <div id="n-plan" hidden><label for="n-zaman">Ne zaman yayınlansın?</label><input id="n-zaman" class="sb" type="datetime-local"><p>O zamana kadar sadece sen görürsün. En fazla 30 gün sonrası seçilebilir.</p><button type="button" class="l" id="n-plans">Planlamayı kaldır</button></div>
   <div id="cubuk" role="progressbar" aria-label="Yükleme" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
   <p class="hata" role="alert"></p>
   <button class="b" id="n-gonder" disabled>Paylaş</button>
@@ -363,6 +369,7 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
   <div id="rsm"><span class="yuz" id="d-yuz"></span><div><button type="button" class="l" id="rsec">Resim seç</button><button type="button" class="l" id="rsil">Kaldır</button></div><input type="file" id="rdosya" accept="image/*" hidden></div>
   <label for="d-ad">Kullanıcı adı</label><div class="k"><input id="d-ad" autocomplete="off" autocapitalize="none" maxlength="20"></div><div class="h"></div>
   <label for="d-tanit">Tanıtım yazısı</label><textarea id="d-tanit" rows="3" maxlength="100"></textarea>
+  <label for="d-bag">Bağlantı <small>istersen</small></label><input id="d-bag" class="sb" type="url" inputmode="url" autocomplete="off" autocapitalize="none" maxlength="200" placeholder="Örneğin youtube.com/@kanalın">
   <label class="ackapa" for="d-acik"><span>Beğendiklerimi herkes görsün<small>Kapalıyken sadece sen görürsün</small></span><input type="checkbox" id="d-acik"></label>
   <p class="hata" role="alert"></p>
   <button class="b">Kaydet</button>
@@ -468,8 +475,8 @@ dl.ak{display:block}dl div{display:flex;justify-content:space-between;gap:16px;p
 
 <section id="sonuc" class="ic" tabindex="-1" hidden><h1></h1><p></p><button class="b s" data-git="giris">Girişe dön</button></section>
 </main>
-<script src="supabase.js?v=29"></script>
-<script src="tus.js?v=29"></script>
-<script src="app.js?v=29"></script>
+<script src="supabase.js?v=30"></script>
+<script src="tus.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>
