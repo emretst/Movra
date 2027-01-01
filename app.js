@@ -1,7 +1,7 @@
 // Movra giriş ve üyelik. Buradaki anahtar herkese açık türdendir; verileri Supabase'deki izin kuralları korur.
 {
 // Tarayıcı sayfanın eski halini hatırlıyorsa yenisi farklı adresle çağrılır. index.html ile birlikte artırılır.
-const SURUM = '32';
+const SURUM = '33';
 // Gönderilen bağlantıdaki paylaşım (?p=...)
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, gelenPay = new URLSearchParams(location.search).get('p');
 // Gönderilen profil bağlantısı (?u=isim)
@@ -18,12 +18,12 @@ const ADRES = location.origin + location.pathname;
 
 const $ = i => document.getElementById(i);
 if (navigator.standalone === true) document.documentElement.classList.add('iosapp');
-const EKRAN = ['bekle', 'giris', 'kayit', 'tamamla', 'unuttum', 'yenisifre', 'akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'ayar', 'hsil', 'tlist', 'pduz', 'ista', 'yazi', 'ayr2', 'oynl', 'sonuc'];
+const EKRAN = ['bekle', 'giris', 'kayit', 'tamamla', 'unuttum', 'yenisifre', 'akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'ayar', 'hsil', 'tlist', 'pduz', 'ista', 'yazi', 'ayr2', 'oynl', 'grp', 'sonuc'];
 const menu = document.querySelector('nav');
 let simdi = 'bekle', gecmis = [], liste = null; // gecmis: geri tuşunun sırayla yapacağı işler, liste: akışta açılan profil ya da arama videoları
 const git = e => {
   simdi = e; EKRAN.forEach(x => $(x).hidden = x !== e);
-  $('ust').hidden = ['akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'ayar', 'hsil', 'tlist', 'pduz', 'ista', 'yazi', 'ayr2', 'oynl'].includes(e);
+  $('ust').hidden = ['akis', 'ev', 'duz', 'yeni', 'ara', 'bil', 'soh', 'ayar', 'hsil', 'tlist', 'pduz', 'ista', 'yazi', 'ayr2', 'oynl', 'grp'].includes(e);
   menu.hidden = !['akis', 'ev', 'ara', 'bil', 'ayar', 'ayr2'].includes(e);
   document.body.classList.toggle('menu', !menu.hidden); document.body.classList.toggle('akista', e === 'akis'); document.body.classList.toggle('sohbet', e === 'soh');
   if (e !== 'soh') sohKapat();
@@ -158,6 +158,7 @@ const buradan = () => {
   if (simdi === 'tlist') { const [k, x] = tListe; return () => takipListe(k, x); }
   if (simdi === 'ara') return () => { gecCiz(); git('ara'); };
   if (simdi === 'soh') { const k = sohK, x = sohResim; return () => sohbetAc(k, x); }
+  if (simdi === 'grp') return grpAcan;
   if (simdi === 'bil') { const x = bilSek; return () => bilAc(x); }
   const e = simdi; return () => git(e);
 };
@@ -488,7 +489,7 @@ const sikayetSor = (tur, hedef) => soru('Neden şikayet ediyorsun?', '', SEBEP.m
   if (error && error.code !== '23505') throw error;
   not(error ? 'Bunu zaten şikayet etmiştin' : 'Şikayetin kaydedildi');
 }]));
-const engelSor = k => soru('@' + k.kullanici_adi + ' engellensin mi?', 'Birbirinizi göremez ve mesajlaşamazsınız. Birbirinizin paylaşımlarındaki beğeni ve yorumlar kalıcı olarak silinir. Engeli sonradan ayarlardan kaldırabilirsin.', [['Engelle', async () => {
+const engelSor = k => soru('@' + k.kullanici_adi + ' engellensin mi?', 'Birbirinizi göremez ve mesajlaşamazsınız. Birbirinizin paylaşımlarındaki beğeni ve yorumlar kalıcı olarak silinir. Ortak gruplarda da birbirinizin mesajlarını görmezsiniz. Engeli sonradan ayarlardan kaldırabilirsin.', [['Engelle', async () => {
   const { error } = await sb.from('engeller').insert({ engellenen: k.id });
   if (error && error.code !== '23505') throw error;
   takipte.delete(k.id); not('@' + k.kullanici_adi + ' engellendi'); gecmis = []; akisYukle(true); git('akis');
@@ -942,7 +943,8 @@ let sonGor = new Map();
 const CEV = 130000, cevrim = id => Date.now() - (sonGor.get(id) || 0) < CEV;
 const sonAl = async () => { const id = ben?.id; if (!id) return; const { data, error } = await sb.rpc('son_gorulme'); if (!error && ben?.id === id) { sonGor = new Map((data || []).map(x => [x.kisi, +new Date(x.son)])); sonYaz(); } };
 const sonYaz = () => {
-  const t = sohK && sonGor.get(sohK.id), y = $('h-son'); y.hidden = !t; if (!t) return;
+  const y = $('h-son'); if (sohK?.grup) { y.classList.remove('acik'); y.hidden = !sohUye; y.textContent = sohUye ? sohUye.length + ' kişi' : ''; return; }
+  const t = sohK && sonGor.get(sohK.id); y.hidden = !t; if (!t) return;
   const c = cevrim(sohK.id); y.classList.toggle('acik', c); y.textContent = c ? 'Çevrimiçi' : 'Son görülme: ' + once(t) + ' önce';
 };
 let buradaSon = 0;
@@ -951,13 +953,14 @@ setInterval(buradaBak, 60000); document.addEventListener('visibilitychange', bur
 const noktaBak = async () => {
   if (!ben || document.hidden) return;
   const kac = q => q.eq('okundu', false);
-  const [b, m] = await Promise.all([
+  const [b, m, g] = await Promise.all([
     kac(sb.from('bildirimler').select('id', { count: 'exact', head: true })),
-    kac(sb.from('mesajlar').select('id', { count: 'exact', head: true }).eq('alan', ben.id))
+    kac(sb.from('mesajlar').select('id', { count: 'exact', head: true }).eq('alan', ben.id)),
+    grupAl().catch(() => null)
   ]);
   if (!ben) return;
   if (!b.error && !(simdi === 'bil' && bilSek === 'b')) yeniB = b.count || 0;
-  if (!m.error) { const eski = yeniM; yeniM = m.count || 0; if (yeniM !== eski && simdi === 'bil' && bilSek === 'm') mesajKutusu(); }
+  if (!m.error && g) { const eski = yeniM; yeniM = (m.count || 0) + grupYeni(g); if (yeniM !== eski && simdi === 'bil' && bilSek === 'm') mesajKutusu(); }
   noktaYaz();
 };
 setInterval(noktaBak, 60000); document.addEventListener('visibilitychange', noktaBak);
@@ -1008,33 +1011,47 @@ const bildirimler = async () => {
 
 // Mesaj kutusu: önce yazışmalar, altında henüz yazışmadığın karşılıklı takipler
 const arkadasAl = async () => new Set((await dene(sb.rpc('arkadaslar'))).map(x => x.kisi));
+// Gruplar: sohbet ekranında kişi yerine { grup: true, id, ad } taşınır
+const grupAl = async () => { const l = await dene(sb.rpc('gruplarim')); return Array.isArray(l) ? l.map(g => ({ ...g, grup: true, id: g.grup })) : []; };
+const grupYeni = l => l.reduce((n, g) => n + (g.sessiz ? 0 : g.okunmamis), 0);
+const GRUPS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500a6.500 6.500 0 0 1 13 0M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 14a6.500 6.500 0 0 1 3.500 5.500"/></svg>';
+const grupYuz = y => { y.innerHTML = GRUPS; y.classList.add('gy'); };
 const mesajKutusu = async () => {
   const no = ++kutuNo, kutu = $('b-liste'); if (!kutu.querySelector('.tek')) kutu.replaceChildren(el('p', 'bos', 'Yükleniyor…'));
   try {
-    const [s, ark] = await Promise.all([dene(sb.rpc('sohbetler')), arkadasAl(), sonAl().catch(() => {})]);
-    s.sort((a, b) => a.olusturma < b.olusturma ? 1 : -1);
+    const [s, ark, gl] = await Promise.all([dene(sb.rpc('sohbetler')), arkadasAl(), grupAl(), sonAl().catch(() => {})]);
     const idler = [...new Set([...s.map(x => x.kisi), ...ark])];
     const pr = idler.length ? await dene(sb.from('profiller').select('*').in('id', idler)) : [];
     const r = await imzala('profil', pr.map(k => k.resim).filter(Boolean)), bul = Object.fromEntries(pr.map(k => [k.id, k]));
     if (no !== kutuNo) return;
-    yeniM = s.reduce((n, x) => n + x.okunmamis, 0); noktaYaz();
+    yeniM = s.reduce((n, x) => n + x.okunmamis, 0) + grupYeni(gl); noktaYaz();
     const satir = (k, alt, sag) => { const d = kisiSatir(k, r[k.resim], alt, sag, () => ilerleGit(() => sohbetAc(k, r[k.resim]))); d.firstChild.classList.add('tek'); if (cevrim(k.id)) { const y = d.querySelector('.yuz'); y.classList.add('cev'); y.setAttribute('role', 'img'); y.setAttribute('aria-label', 'Çevrimiçi'); } return d; };
-    const ek = s.filter(x => bul[x.kisi]).map(x => {
+    const grupSatir = g => {
+      const d = kisiSatir({ id: g.id, kullanici_adi: g.ad }, '', (g.metin === null ? 'Yeni grup' : (g.benden ? 'Sen' : '@' + g.kimden) + ': ' + g.metin) + ' · ' + once(g.olusturma), g.okunmamis ? el('span', 'rz' + (g.sessiz ? ' sz' : ''), say(g.okunmamis)) : null, () => ilerleGit(() => sohbetAc(g)));
+      d.firstChild.classList.add('tek'); grupYuz(d.querySelector('.yuz')); if (g.okunmamis && !g.sessiz) d.classList.add('yen'); return d;
+    };
+    const ek = [...s.filter(x => bul[x.kisi]), ...gl].sort((a, b) => a.olusturma < b.olusturma ? 1 : -1).map(x => {
+      if (x.grup) return grupSatir(x);
       const d = satir(bul[x.kisi], (x.benden ? 'Sen: ' : '') + x.metin + ' · ' + once(x.olusturma), x.okunmamis ? el('span', 'rz', say(x.okunmamis)) : null);
       if (x.okunmamis) d.classList.add('yen'); return d;
     });
     const yazilan = new Set(s.map(x => x.kisi)), kalan = pr.filter(k => ark.has(k.id) && !yazilan.has(k.id));
     if (kalan.length) ek.push(el('h1', 'altb', 'Yazabileceğin kişiler'), ...kalan.map(k => satir(k, 'Birbirinizi takip ediyorsunuz')));
     if (!ek.length) ek.push(el('p', 'bos', 'Henüz mesajın yok. Birbirinizi takip ettiğin kişilerle yazışabilirsin.'));
+    if (ark.size) { const b = el('button', 'ygr'), y = el('span', 'yuz'); grupYuz(y); b.append(y, el('b', '', 'Yeni grup')); b.onclick = () => ilerleGit(() => grupSec(null)); ek.unshift(b); }
     kutu.replaceChildren(...ek);
   } catch (e) { if (no === kutuNo) kutu.replaceChildren(el('p', 'bos', 'Mesajlar yüklenemedi. Tekrar dene.')); }
 };
 
 // Yazışma
+let sohUye = null, sohAd = {}, sohOku = false; // yalnız grupta: üyeler, yazanların profilleri, okundu yazılacak mı
+const mTablo = k => k.grup ? 'grup_mesajlari' : 'mesajlar';
+const mYolla = (k, o) => sb.from(mTablo(k)).insert({ ...(k.grup ? { grup: k.id } : { alan: k.id }), ...o }).select().single();
+const sohKapa = () => { $('h-kapali').textContent = sohK?.grup ? 'Artık bu grupta değilsin.' : 'Yazışmak için birbirinizi takip etmelisiniz.'; $('h-kapali').hidden = false; $('h-form').hidden = true; };
 let sohK = null, sohResim = '', sohSaat = 0, mesajlar = [], dahaEski = false, sohNo = 0;
 const boyut = () => { if (simdi === 'soh' && window.visualViewport) { $('soh').style.height = visualViewport.height + 'px'; scrollTo(0, 0); } };
 window.visualViewport?.addEventListener('resize', () => { const l = $('h-liste'), son = l.scrollHeight - l.scrollTop - l.clientHeight < 80; boyut(); if (son) l.scrollTop = l.scrollHeight; });
-function sohKapat() { if (!sohK) return; kayitBitir(true); sesDur(); sohNo++; clearInterval(sohSaat); sohK = null; mesajlar = []; sohPay = {}; sohFoto = {}; buyukKapat(); $('h-liste').replaceChildren(); }
+function sohKapat() { if (!sohK) return; kayitBitir(true); sesDur(); sohNo++; clearInterval(sohSaat); sohK = sohUye = null; sohAd = {}; mesajlar = []; sohPay = {}; sohFoto = {}; buyukKapat(); $('h-liste').replaceChildren(); }
 const saat = t => new Date(t).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' });
 const gun = t => new Date(t).toLocaleDateString('tr', { day: 'numeric', month: 'long', year: 'numeric' });
 // Mesajla gelen paylaşımlar: numarası -> { p, kapak }, görülemiyorsa null
@@ -1082,11 +1099,11 @@ $('k-yolla').onclick = async () => {
   const depo = sb.storage.from('mesaj'), tur = k.blob.type, yol = ben.id + '/' + crypto.randomUUID() + (tur === 'audio/mp4' ? '.m4a' : tur === 'audio/ogg' ? '.ogg' : '.webm'); let kondu = false;
   try {
     if (!k.blob.size) throw new Error('bos'); await dene(depo.upload(yol, k.blob, { contentType: tur, cacheControl: '86400' })); kondu = true; if (sesK !== k) throw new Error('iptal');
-    const { data, error } = await sb.from('mesajlar').insert({ alan: kisi.id, metin: 'Sesli mesaj', ses: yol, ses_sure: Math.max(1, Math.min(EN_SES, Math.round(k.sure))) }).select().single(); if (error) throw error;
+    const { data, error } = await mYolla(kisi, { metin: 'Sesli mesaj', ses: yol, ses_sure: Math.max(1, Math.min(EN_SES, Math.round(k.sure))) }); if (error) throw error;
     if (sesK === k) { sesK = null; kayitCiz(); } if (no !== sohNo) return; mesajlar.push(data); sohFoto[yol] = URL.createObjectURL(k.blob); sohCiz(); $('h-liste').scrollTop = $('h-liste').scrollHeight;
   } catch (e) {
     if (kondu) depo.remove([yol]).catch(() => {}); if (sesK !== k) return; k.gidiyor = false;
-    if (e.code === '42501') { sesK = null; $('h-kapali').hidden = false; } else not('Ses gönderilemedi, tekrar dene'); kayitCiz();
+    if (e.code === '42501') { sesK = null; sohKapa(); } else not('Ses gönderilemedi, tekrar dene'); kayitCiz();
   }
 };
 const sohFotoAl = async () => {
@@ -1104,11 +1121,11 @@ $('h-dosya').onchange = e => {
   m.onerror = () => { URL.revokeObjectURL(u); not('Bu fotoğraf açılamadı, başka bir tane dene'); };
   m.onload = () => {
     if (no !== sohNo) return URL.revokeObjectURL(u);
-    soru('Bu fotoğrafı gönder', '@' + k.kullanici_adi + ' kişisine gidecek.', [['Gönder', async () => {
+    soru('Bu fotoğrafı gönder', k.grup ? k.ad + ' grubuna gidecek.' : '@' + k.kullanici_adi + ' kişisine gidecek.', [['Gönder', async () => {
       const yol = ben.id + '/' + crypto.randomUUID() + '.jpg', depo = sb.storage.from('mesaj'), b = await jpeg(m, m.naturalWidth, m.naturalHeight, 1600); // konum bilgisi silinir
       await dene(depo.upload(yol, b, { contentType: 'image/jpeg', cacheControl: '86400' }));
-      const { data, error } = await sb.from('mesajlar').insert({ alan: k.id, metin: FOTO, foto: yol }).select().single();
-      if (error) { depo.remove([yol]).catch(() => {}); if (error.code !== '42501') throw error; if (no === sohNo) { $('h-kapali').hidden = false; $('h-form').hidden = true; } return; }
+      const { data, error } = await mYolla(k, { metin: FOTO, foto: yol });
+      if (error) { depo.remove([yol]).catch(() => {}); if (error.code !== '42501') throw error; if (no === sohNo) sohKapa(); return; }
       if (no !== sohNo) return; mesajlar.push(data); sohFoto[yol] = URL.createObjectURL(b); sohCiz(); $('h-liste').scrollTop = $('h-liste').scrollHeight;
     }]]);
     $('soru').firstElementChild.children[3].prepend(m);
@@ -1127,7 +1144,7 @@ const sohPayAl = async () => {
 };
 const TEPKI = { '❤️': 'Kalp', '😂': 'Gülme', '😮': 'Şaşırma', '😢': 'Üzülme', '👍': 'Beğenme', '🔥': 'Ateş' };
 const mesajSor = m => {
-  mesajSec(m); if ($('h-form').hidden) return; // artık yazışamıyorlarsa tepki de verilemez
+  mesajSec(m); if ($('h-form').hidden || sohK?.grup) return; // artık yazışamıyorlarsa tepki de verilemez
   const a = m.gonderen === ben.id ? 'tepki_g' : 'tepki_a', d = el('div', 'tpk');
   d.append(...Object.entries(TEPKI).map(([t, ad]) => {
     const b = el('button', m[a] === t ? 'ok' : '', t); b.setAttribute('aria-label', ad); b.setAttribute('aria-pressed', m[a] === t);
@@ -1144,15 +1161,16 @@ const sohYerinde = () => { const l = $('h-liste'), altta = l.scrollHeight - l.sc
 const mesajSec = m => soru(m.gonderen === ben.id ? 'Mesajın' : 'Mesaj', m.metin.length > 120 ? m.metin.slice(0, 120) + '…' : m.metin, [
   ...m.foto || m.ses ? [] : [['Kopyala', async () => { try { await navigator.clipboard.writeText(m.metin); not('Mesaj kopyalandı'); } catch (e) { not('Kopyalanamadı'); } }]],
   m.gonderen === ben.id
-    ? ['İkimizden de sil', async () => { await dene(sb.from('mesajlar').delete().eq('id', m.id)); if (m.foto || m.ses) { sb.storage.from('mesaj').remove([m.foto || m.ses]).catch(() => {}); buyukKapat(); if (sesCal === m.id) sesDur(); } mesajlar = mesajlar.filter(x => x.id !== m.id); if (sohK) sohCiz(); }, 1]
-    : ['Şikayet et', () => sikayetSor('mesaj', m.id)]
+    ? [m.grup ? 'Herkesten sil' : 'İkimizden de sil', async () => { await dene(sb.from(m.grup ? 'grup_mesajlari' : 'mesajlar').delete().eq('id', m.id)); if (m.foto || m.ses) { sb.storage.from('mesaj').remove([m.foto || m.ses]).catch(() => {}); buyukKapat(); if (sesCal === m.id) sesDur(); } mesajlar = mesajlar.filter(x => x.id !== m.id); if (sohK) sohCiz(); }, 1]
+    : ['Şikayet et', () => sikayetSor(m.grup ? 'grup_mesaj' : 'mesaj', m.id)]
 ]);
 const sohCiz = () => {
-  const kutu = $('h-liste'), ek = [el('p', 'bilgi2', 'Mesajları diğer üyeler göremez. Uçtan uca şifreli değildir, Movra yöneticisi teknik olarak erişebilir.')];
+  const kutu = $('h-liste'), ek = [el('p', 'bilgi2', sohK.grup ? 'Yazdıklarını gruptaki herkes görür, seni takip etmeyenler de. Uçtan uca şifreli değildir, Movra yöneticisi teknik olarak erişebilir.' : 'Mesajları diğer üyeler göremez. Uçtan uca şifreli değildir, Movra yöneticisi teknik olarak erişebilir.')];
   if (dahaEski) { const b = el('button', 'l', 'Daha eski mesajlar'); b.onclick = async () => { b.disabled = true; await sohYukle(mesajlar[0].olusturma); }; ek.push(b); }
-  let g = ''; const sonBenim = mesajlar.filter(m => m.gonderen === ben.id).at(-1);
+  let g = '', oncekiY = ''; const sonBenim = mesajlar.filter(m => m.gonderen === ben.id).at(-1);
   for (const m of mesajlar) {
-    const x = gun(m.olusturma); if (x !== g) ek.push(el('p', 'gun', g = x));
+    const x = gun(m.olusturma); if (x !== g) { ek.push(el('p', 'gun', g = x)); oncekiY = ''; }
+    if (m.grup && m.gonderen !== oncekiY && m.gonderen !== ben.id) { const a = sohAd[m.gonderen], b = el('button', 'mad', a ? '@' + a.kullanici_adi : '…'); if (a) b.onclick = () => ilerleGit(() => profilAc(a)); ek.push(b); } oncekiY = m.gonderen;
     const benim = m.gonderen === ben.id ? ' b2' : '', g2 = m.paylasim && sohPay[m.paylasim];
     if (m.paylasim && g2 !== null) {
       const t = el('button', 'mt' + benim + (g2?.p.tur === 'video' ? ' vd' : '')); t.setAttribute('aria-label', 'Paylaşımı aç');
@@ -1169,10 +1187,20 @@ const sohCiz = () => {
     if (m === sonBenim && m.okundu) ek.push(el('p', 'gor', 'Görüldü'));
   }
   if (!mesajlar.length) ek.push(el('p', 'gun', 'İlk mesajı sen yaz.'));
-  kutu.replaceChildren(...ek); sohPayAl(); sohFotoAl();
+  kutu.replaceChildren(...ek); sohPayAl(); sohFotoAl(); sohAdAl();
 };
-const sohSorgu = (k, alanlar = '*') => sb.from('mesajlar').select(alanlar).or('and(gonderen.eq.' + k.id + ',alan.eq.' + ben.id + '),and(gonderen.eq.' + ben.id + ',alan.eq.' + k.id + ')');
-const okudum = async k => { if (!document.hidden && mesajlar.some(m => m.alan === ben.id && !m.okundu)) { mesajlar.forEach(m => { m.okundu = true; }); await sb.from('mesajlar').update({ okundu: true }).eq('alan', ben.id).eq('gonderen', k.id).eq('okundu', false); noktaBak(); } };
+// Gruptaki yazanların adları; ayrılmış kişilerin profili ayrıca alınır
+const sohAdAl = async () => {
+  const no = sohNo, l = [...new Set(mesajlar.filter(m => m.grup && !(m.gonderen in sohAd)).map(m => m.gonderen))]; if (!l.length || !sohUye) return; l.forEach(i => { sohAd[i] = null; });
+  const { data } = await sb.from('profiller').select('*').in('id', l); if (no !== sohNo || !data?.length) return; data.forEach(p => { sohAd[p.id] = p; }); sohYerinde();
+};
+const uyeAl = async k => dene(sb.from('grup_uyeleri').select('kisi, yonetici, katilma, profiller!grup_uyeleri_kisi_fkey(*)').eq('grup', k.id).order('katilma').order('kisi'));
+const sohUyeAl = async () => {
+  const k = sohK, no = sohNo, l = await uyeAl(k); if (no !== sohNo) return; sohUye = l.filter(u => u.profiller); sohUye.forEach(u => { sohAd[u.kisi] = u.profiller; });
+  const var_ = l.some(u => u.kisi === ben.id); if (!var_) { sohUye = null; kayitBitir(true); sohKapa(); } sonYaz(); if (mesajlar.length) sohYerinde();
+};
+const sohSorgu = (k, alanlar = '*') => k.grup ? sb.from('grup_mesajlari').select('*').eq('grup', k.id) : sb.from('mesajlar').select(alanlar).or('and(gonderen.eq.' + k.id + ',alan.eq.' + ben.id + '),and(gonderen.eq.' + ben.id + ',alan.eq.' + k.id + ')');
+const okudum = async k => { if (k.grup) { if (sohOku && !document.hidden) { sohOku = false; await sb.rpc('grup_okudum', { p_grup: k.id }); noktaBak(); } return; } if (!document.hidden && mesajlar.some(m => m.alan === ben.id && !m.okundu)) { mesajlar.forEach(m => { m.okundu = true; }); await sb.from('mesajlar').update({ okundu: true }).eq('alan', ben.id).eq('gonderen', k.id).eq('okundu', false); noktaBak(); } };
 // onceki verilirse daha eskileri başa ekler, verilmezse son mesajları baştan alır
 const sohYukle = async onceki => {
   const k = sohK, no = sohNo, kutu = $('h-liste');
@@ -1180,15 +1208,30 @@ const sohYukle = async onceki => {
     let q = sohSorgu(k).order('olusturma', { ascending: false }).limit(50); if (onceki) q = q.lt('olusturma', onceki);
     const l = (await dene(q)).reverse(); if (no !== sohNo) return;
     const alttan = kutu.scrollHeight - kutu.scrollTop; dahaEski = l.length === 50;
-    mesajlar = onceki ? [...l, ...mesajlar] : l; sohCiz(); kutu.scrollTop = onceki ? kutu.scrollHeight - alttan : kutu.scrollHeight; okudum(k);
+    mesajlar = onceki ? [...l, ...mesajlar] : l; sohCiz(); kutu.scrollTop = onceki ? kutu.scrollHeight - alttan : kutu.scrollHeight; if (!onceki) sohOku = true; okudum(k);
   } catch (e) { if (no === sohNo) not('Mesajlar yüklenemedi, tekrar dene'); }
 };
 // Yazışma açıkken yeni mesaj var mı diye bakar
 let bakiyor = false;
+// Grupta son 30 mesaj karşılaştırılır: yeniler eklenir, başkasının sildiği mesaj kalkar
+const grupBak = async (k, no) => {
+  const l = (await dene(sohSorgu(k).order('olusturma', { ascending: false }).limit(30))).reverse(); if (no !== sohNo) return;
+  const var_ = new Set(mesajlar.map(m => m.id)), yeniL = l.filter(m => !var_.has(m.id)), gelenI = new Set(l.map(m => m.id));
+  if (l.length === 30 && yeniL.length === 30) return sohYukle(); // uzun aradan sonra arada boşluk kalmasın
+  const bas = l.length === 30 ? l[0].olusturma : '', kalan = mesajlar.filter(m => m.gonderen === ben.id || m.olusturma < bas || gelenI.has(m.id));
+  if (!l.length && mesajlar.length || yeniL.some(m => !(m.gonderen in sohAd))) await sohUyeAl(); if (no !== sohNo) return;
+  if (yeniL.length || kalan.length !== mesajlar.length) {
+    const kutu = $('h-liste'), altta = kutu.scrollHeight - kutu.scrollTop - kutu.clientHeight < 80, durur = new Set(kalan.map(m => m.id)), silinen = new Set([...var_].filter(i => !durur.has(i))); if (silinen.has(sesCal)) sesDur();
+    mesajlar = [...mesajlar.filter(m => !silinen.has(m.id)), ...yeniL.filter(m => !mesajlar.some(x => x.id === m.id))].sort((a, b) => a.olusturma < b.olusturma ? -1 : 1);
+    sohYerinde(); if (yeniL.some(m => m.gonderen !== ben.id)) { sohOku = true; if (!altta) not('Yeni mesaj geldi'); }
+  }
+  okudum(k);
+};
 const sohBak = async () => {
   if (!sohK || document.hidden || bakiyor) return;
   const k = sohK, no = sohNo, son = mesajlar.filter(m => m.gonderen === k.id).at(-1)?.olusturma; bakiyor = true;
   try {
+    if (k.grup) return await grupBak(k, no);
     let q = sb.from('mesajlar').select('*').eq('gonderen', k.id).eq('alan', ben.id).order('olusturma').limit(50); if (son) q = q.gt('olusturma', son);
     const l = (await dene(q)).filter(m => !mesajlar.some(x => x.id === m.id));
     if (no === sohNo && l.length) { const kutu = $('h-liste'), altta = kutu.scrollHeight - kutu.scrollTop - kutu.clientHeight < 80; mesajlar = [...mesajlar, ...l].sort((a, b) => a.olusturma < b.olusturma ? -1 : 1); sohCiz(); if (altta) kutu.scrollTop = kutu.scrollHeight; else not('Yeni mesaj geldi'); okudum(k); }
@@ -1202,23 +1245,76 @@ const sohBak = async () => {
 const metinBoy = () => { const m = $('h-metin'); m.style.height = 'auto'; m.style.height = Math.min(120, m.scrollHeight) + 'px'; $('h-yolla').disabled = !m.value.trim(); $('h-mik').hidden = !!m.value.trim() || !sesVar(); $('h-yolla').hidden = !$('h-mik').hidden; };
 async function sohbetAc(k, resim) {
   sohKapat(); sohK = k; sohResim = resim || ''; const no = ++sohNo;
-  yuzCiz($('h-kisi').firstElementChild, sohResim, k.kullanici_adi); $('h-kisi').querySelector('b').textContent = '@' + k.kullanici_adi;
+  const yz = $('h-kisi').firstElementChild; yz.classList.remove('gy'); if (k.grup) grupYuz(yz); else yuzCiz(yz, sohResim, k.kullanici_adi); $('h-kisi').querySelector('b').textContent = k.grup ? k.ad : '@' + k.kullanici_adi;
   $('h-metin').value = ''; $('h-kapali').hidden = true; $('h-form').hidden = false; $('h-liste').replaceChildren(el('p', 'gun', 'Yükleniyor…'));
   git('soh'); sonYaz(); sonAl().catch(() => {}); boyut(); metinBoy(); sohYukle(); sohSaat = setInterval(sohBak, 4000);
-  try { const a = await arkadasAl(); if (no === sohNo) { $('h-kapali').hidden = a.has(k.id); $('h-form').hidden = !a.has(k.id); } } catch (e) {}
+  if (k.grup) return sohUyeAl().catch(() => {});
+  try { const a = await arkadasAl(); if (no === sohNo && !a.has(k.id)) sohKapa(); else if (no === sohNo) { $('h-kapali').hidden = a.has(k.id); $('h-form').hidden = !a.has(k.id); } } catch (e) {}
 }
 document.addEventListener('visibilitychange', sohBak);
-$('h-geri').onclick = () => geriGit(); $('h-kisi').onclick = () => { const k = sohK, x = sohResim; ilerleGit(() => profilAc(k, x)); };
+$('h-geri').onclick = () => geriGit(); $('h-kisi').onclick = () => { const k = sohK, x = sohResim; ilerleGit(() => k.grup ? grupBilgi(k) : profilAc(k, x)); };
 $('h-metin').oninput = metinBoy;
 $('h-metin').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover:hover)').matches) { e.preventDefault(); $('h-form').requestSubmit(); } };
 $('h-form').onsubmit = async e => {
   e.preventDefault(); const metin = $('h-metin').value.trim(), k = sohK, no = sohNo; if (!metin || $('h-yolla').disabled) return;
   $('h-yolla').disabled = true;
   try {
-    const m = await dene(sb.from('mesajlar').insert({ alan: k.id, metin }).select().single()); if (no !== sohNo) return;
+    const m = await dene(mYolla(k, { metin })); if (no !== sohNo) return;
     mesajlar.push(m); if ($('h-metin').value.trim() === metin) $('h-metin').value = ''; sohCiz(); $('h-liste').scrollTop = $('h-liste').scrollHeight; $('h-metin').focus();
-  } catch (x) { if (x.code === '42501') { $('h-kapali').hidden = false; $('h-form').hidden = true; } else not('Mesaj gönderilemedi, tekrar dene'); }
+  } catch (x) { if (x.code === '42501') { if (no === sohNo) sohKapa(); } else not('Mesaj gönderilemedi, tekrar dene'); }
   metinBoy();
+};
+// Grup kurma, kişi ekleme ve grup bilgisi aynı ekranda çizilir
+let grpAcan = null, grpNo = 0;
+const GRUPH = { arkadas_degil: 'Seçtiğin kişilerden biriyle artık birbirinizi takip etmiyorsunuz', ayrilmis: 'Seçtiğin kişilerden biri bu gruptan kendisi ayrılmış, tekrar eklenemez', grup_dolu: 'Bir grupta en fazla 30 kişi olabilir', cok_grup: 'En fazla 20 grup kurabilirsin', izin_yok: 'Bunu sadece grubun yöneticisi yapabilir' };
+const grupHata = e => not(GRUPH[e.message] || cevir(e));
+const grpEkran = (baslik, acan) => { grpAcan = acan; $('gr-bas').textContent = baslik; $('gr-ok').hidden = true; $('gr-ic').replaceChildren(el('p', 'bos', 'Yükleniyor…')); git('grp'); return ++grpNo; };
+$('gr-geri').onclick = () => geriGit();
+// g boşsa yeni grup, doluysa o gruba kişi ekleme
+const grupSec = async g => {
+  const no = grpEkran(g ? 'Kişi ekle' : 'Yeni grup', () => grupSec(g)), secili = new Set(), ok = $('gr-ok'); ok.textContent = g ? 'Ekle' : 'Kur';
+  try {
+    const [ark, uye] = await Promise.all([arkadasAl(), g ? uyeAl(g) : []]), ic = new Set(uye.map(u => u.kisi)), ids = [...ark].filter(i => !ic.has(i));
+    const l = ids.length ? await dene(sb.from('profiller').select('*').in('id', ids).order('kullanici_adi')) : [], rs = await imzala('profil', l.map(k => k.resim).filter(Boolean)); if (no !== grpNo) return;
+    if (!l.length) return $('gr-ic').replaceChildren(el('p', 'bos', g ? 'Ekleyebileceğin başka kimse yok. Sadece birbirinizi takip ettiğin kişileri ekleyebilirsin.' : 'Gruba sadece birbirinizi takip ettiğin kişileri ekleyebilirsin.'));
+    const ad = document.createElement('input'), tazele = () => { ok.disabled = !secili.size || !g && !ad.value.trim(); }; ad.maxLength = 40; ad.autocomplete = 'off'; ad.placeholder = 'Grubun adı'; ad.setAttribute('aria-label', 'Grubun adı'); ad.oninput = tazele;
+    const en = 30 - (g ? ic.size : 1), satirlar = l.map(k => {
+      const t = el('span', 'tik'), d = kisiSatir(k, rs[k.resim], '', t, () => { if (!secili.delete(k.id)) { if (secili.size >= en) return not(GRUPH.grup_dolu); secili.add(k.id); } const v = secili.has(k.id); b.setAttribute('aria-pressed', v); t.textContent = v ? '✓' : ''; d.classList.toggle('secl', v); tazele(); }), b = d.firstChild; b.setAttribute('aria-pressed', false); t.onclick = b.onclick; return d;
+    });
+    const ust = el('div', 'grk'); if (!g) ust.append(ad); ust.append(el('p', '', g ? 'Yeni gelenler önceki mesajları görmez.' : 'Gruptaki herkes birbirinin yazdıklarını görür, birbirini takip etmese de.'));
+    $('gr-ic').replaceChildren(ust, ...satirlar); ok.hidden = false; tazele();
+    ok.onclick = async () => {
+      ok.disabled = true;
+      try {
+        if (g) { await dene(sb.rpc('grup_ekle', { p_grup: g.id, p_kisiler: [...secili] })); if (no === grpNo && simdi === 'grp') { not('Gruba eklendi'); geriGit(); } return; }
+        const isim = ad.value.trim(), id = await dene(sb.rpc('grup_kur', { p_ad: isim, p_kisiler: [...secili] })); if (no === grpNo && simdi === 'grp') sohbetAc({ grup: true, id, ad: isim });
+      } catch (e) { grupHata(e); tazele(); }
+    };
+  } catch (e) { if (no === grpNo) $('gr-ic').replaceChildren(el('p', 'bos', 'Kişiler yüklenemedi. Geri dönüp tekrar dene.')); }
+};
+const grupAdSor = (g, bitince) => {
+  const i = document.createElement('input'); i.maxLength = 40; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Grubun adı'); i.value = g.ad;
+  soru('Grubun adını değiştir', '', [['Kaydet', async () => { const ad = i.value.trim(); if (!ad) { not('Gruba bir ad yaz'); return true; } try { await dene(sb.rpc('grup_adla', { p_grup: g.id, p_ad: ad })); } catch (e) { grupHata(e); return true; } g.ad = ad; bitince(); }]]);
+  i.onkeydown = e => { if (e.key === 'Enter') $('soru').querySelector('.b.ana')?.click(); }; $('soru').firstElementChild.children[3].prepend(i); i.focus();
+};
+const grupBilgi = async g => {
+  const no = grpEkran('Grup', () => grupBilgi(g));
+  try {
+    const [uye, hepsi] = await Promise.all([uyeAl(g), grupAl()]), bu = hepsi.find(x => x.id === g.id), rs = await imzala('profil', uye.map(u => u.profiller?.resim).filter(Boolean)); if (no !== grpNo) return;
+    if (!bu) return $('gr-ic').replaceChildren(el('p', 'bos', 'Artık bu grupta değilsin.'));
+    g.ad = bu.ad; const ust = el('div', 'grb'), y = el('span', 'yuz'), yon = bu.yonetici; grupYuz(y); ust.append(y, el('h1', '', g.ad), el('p', '', bu.kisi_sayisi + ' kişi'));
+    const as = (yazi, is, kir) => { const b = el('button', 'as' + (kir ? ' kir' : ''), ''); b.append(el('span', '', yazi)); b.onclick = is; return b; };
+    const s = el('label', 'as ackapa'), i = document.createElement('input'), sy = el('span', '', 'Sessize al'); i.type = 'checkbox'; i.checked = bu.sessiz; sy.append(el('small', '', 'Bu gruptan telefonuna bildirim gelmez')); s.append(sy, i);
+    i.onchange = async () => { i.disabled = true; try { await dene(sb.rpc('grup_sessiz', { p_grup: g.id, p_sessiz: i.checked })); noktaBak(); } catch (e) { i.checked = !i.checked; grupHata(e); } i.disabled = false; };
+    const kart = el('div', 'ak'); kart.append(s, ...yon ? [as('Adını değiştir', () => grupAdSor(g, () => grupBilgi(g))), as('Kişi ekle', () => ilerleGit(() => grupSec(g)))] : []);
+    const cik = el('div', 'ak'); cik.append(as('Gruptan ayrıl', () => soru('Gruptan ayrılıyor musun?', 'Gönderdiğin mesajlar grupta kalır. Ayrılırsan bu gruba tekrar eklenemezsin.', [['Ayrıl', async () => { await dene(sb.rpc('grup_cikar', { p_grup: g.id, p_kisi: ben.id })); gecmis = []; not('Gruptan ayrıldın'); bilAc('m'); }, 1]]), 1));
+    const satir = u => {
+      const k = u.profiller, x = yon && u.kisi !== ben.id ? el('button', 'ku s', 'Çıkar') : null;
+      if (x) x.onclick = () => soru('@' + k.kullanici_adi + ' gruptan çıkarılsın mı?', 'Grubu ve mesajlarını artık göremez. İstersen sonra yeniden ekleyebilirsin.', [['Çıkar', async () => { await dene(sb.rpc('grup_cikar', { p_grup: g.id, p_kisi: u.kisi })); grupBilgi(g); }, 1]]);
+      return kisiSatir(k, rs[k.resim], [u.kisi === ben.id && 'Sen', u.yonetici && 'Yönetici'].filter(Boolean).join(' · '), x);
+    };
+    $('gr-ic').replaceChildren(ust, kart, el('h1', 'altb', 'Gruptakiler'), ...uye.filter(u => u.profiller).map(satir), cik);
+  } catch (e) { if (no === grpNo) $('gr-ic').replaceChildren(el('p', 'bos', 'Grup yüklenemedi. Geri dönüp tekrar dene.')); }
 };
 // Profildeki Mesaj butonu
 $('p-mesaj').onclick = async e => {
@@ -1471,6 +1567,7 @@ const cihazAdi = u => {
   const t = /CriOS|Chrome/.test(u) && !/Edg|OPR|SamsungBrowser/.test(u) ? 'Chrome' : /Edg/.test(u) ? 'Edge' : /OPR/.test(u) ? 'Opera' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : ''; return c + (t ? ', ' + t : '');
 };
 const NOTLAR = [
+  ['33', ['Grup sohbeti']],
   ['32', ['Sesli mesaj']],
   ['31', ['Çalma listeleri', 'Profile en fazla 3 paylaşım sabitleme']],
   ['30', ['Paylaşımı ileri tarihe planlama', 'Profile bağlantı ekleme']],

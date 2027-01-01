@@ -46,19 +46,31 @@ Deno.serve(async (istek) => {
     const [b] = tablo === "mesajlar"
       ? await db`select m.alan as kime, 'mesaj' as tur, p.kullanici_adi as ad, m.gonderen as kimden
           from public.mesajlar m join public.profiller p on p.id = m.gonderen where m.id = ${id}`
+      : tablo === "grup_mesajlari"
+      ? await db`select m.grup as kime, 'grup' as tur, p.kullanici_adi as ad, m.gonderen as kimden, g.ad as grup
+          from public.grup_mesajlari m join public.profiller p on p.id = m.gonderen
+          join public.gruplar g on g.id = m.grup where m.id = ${id}`
       : await db`select b.kime, b.tur, p.kullanici_adi as ad, b.kimden
           from public.bildirimler b join public.profiller p on p.id = b.kimden where b.id = ${id}`;
     if (!b) return cevap({ gonderilen: 0 });
 
-    const mesaj = b.tur === "mesaj";
+    const grup = b.tur === "grup", mesaj = grup || b.tur === "mesaj";
     const veri = JSON.stringify({
       baslik: "Movra",
-      yazi: "@" + b.ad + " " + (mesaj ? "sana mesaj gönderdi" : YAZI[b.tur] ?? "sana bir bildirim gönderdi"),
+      yazi: "@" + b.ad + " " + (grup ? b.grup + " grubuna yazdı" : mesaj ? "sana mesaj gönderdi" : YAZI[b.tur] ?? "sana bir bildirim gönderdi"),
       ac: mesaj ? "m" : "b",
-      etiket: b.tur + "-" + b.kimden,
+      etiket: b.tur + "-" + (grup ? b.kime : b.kimden),
     });
     const v = await anahtarlar();
-    const cihazlar = await db`select adres, p256dh, auth from private.cihazlar where kisi = ${b.kime}`;
+    // Grupta: yazan, sessize alan, mesaj bildirimini kapatan ve yazanla arasında engel olan kişilere gitmez
+    const cihazlar = grup
+      ? await db`select c.adres, c.p256dh, c.auth from private.cihazlar c
+          join public.grup_uyeleri u on u.kisi = c.kisi and u.grup = ${b.kime}
+          where u.kisi <> ${b.kimden} and not u.sessiz
+            and not exists (select 1 from public.bildirim_ayar a where a.kisi = u.kisi and 'mesaj' = any (a.kapali))
+            and not exists (select 1 from public.engeller e
+              where (e.engelleyen, e.engellenen) in ((u.kisi, ${b.kimden}::uuid), (${b.kimden}::uuid, u.kisi)))`
+      : await db`select adres, p256dh, auth from private.cihazlar where kisi = ${b.kime}`;
     const sonuc = await Promise.all(cihazlar.map(async (x) => {
       try {
         const g = webpush.generateRequestDetails({ endpoint: x.adres, keys: { p256dh: x.p256dh, auth: x.auth } }, veri, {
